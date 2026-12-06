@@ -1,0 +1,8 @@
+name: qqwing
+description: QQWing 1.3.4 ported to Dart - Sudoku solver and generator.
+version: 1.3.4
+publish_to: none
+environment:
+  sdk: ^3.0.0
+dev_dependencies:
+  test: ^1.24.0
