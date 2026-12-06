@@ -1,0 +1,330 @@
+/*
+ * qqwing - Sudoku solver and generator
+ * Copyright (C) 2006-2014 Stephen Ostermiller http://ostermiller.org/
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2 of the License, or
+ * (at your option) any later version.
+ */
+
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'controls.dart';
+import 'game.dart';
+import 'l10n/app_localizations.dart';
+import 'sudoku_grid.dart';
+
+void main() => runApp(const SudokuApp());
+
+/// The language chosen by the player. A null value means "follow the system".
+class LocaleController extends ValueNotifier<Locale?> {
+  LocaleController() : super(null);
+
+  static const String localeKey = 'locale';
+
+  Future<void> restore() async {
+    final preferences = await SharedPreferences.getInstance();
+    final saved = preferences.getString(localeKey);
+    value = (saved == null || saved == 'system') ? null : Locale(saved);
+  }
+
+  Future<void> select(Locale? locale) async {
+    value = locale;
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(localeKey, locale?.languageCode ?? 'system');
+  }
+}
+
+class SudokuApp extends StatefulWidget {
+  const SudokuApp({super.key, this.controller, this.localeController});
+
+  /// Injected by tests; production uses a controller backed by qqwing.
+  final GameController? controller;
+  final LocaleController? localeController;
+
+  @override
+  State<SudokuApp> createState() => _SudokuAppState();
+}
+
+class _SudokuAppState extends State<SudokuApp> {
+  static const String themeKey = 'theme';
+
+  late final GameController game = widget.controller ?? GameController();
+  late final LocaleController locale =
+      widget.localeController ?? LocaleController();
+  ThemeMode themeMode = ThemeMode.system;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreTheme();
+    locale.restore();
+    game.restore();
+  }
+
+  Future<void> _restoreTheme() async {
+    final preferences = await SharedPreferences.getInstance();
+    final saved = preferences.getString(themeKey);
+    if (!mounted || saved == null) return;
+    setState(() {
+      themeMode = saved == 'dark' ? ThemeMode.dark : ThemeMode.light;
+    });
+  }
+
+  bool get _isDark =>
+      themeMode == ThemeMode.dark ||
+      (themeMode == ThemeMode.system &&
+          PlatformDispatcher.instance.platformBrightness == Brightness.dark);
+
+  Future<void> _toggleTheme() async {
+    final next = _isDark ? ThemeMode.light : ThemeMode.dark;
+    setState(() => themeMode = next);
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(
+      themeKey,
+      next == ThemeMode.dark ? 'dark' : 'light',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<Locale?>(
+      valueListenable: locale,
+      builder: (context, appLocale, _) => MaterialApp(
+        title: 'Sudoku',
+        debugShowCheckedModeBanner: false,
+        locale: appLocale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        themeMode: themeMode,
+        theme: _theme(Brightness.light),
+        darkTheme: _theme(Brightness.dark),
+        home: GameScreen(
+          game: game,
+          locale: locale,
+          onToggleTheme: _toggleTheme,
+        ),
+      ),
+    );
+  }
+
+  static ThemeData _theme(Brightness brightness) => ThemeData(
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: const Color(0xFF1790A9),
+      brightness: brightness,
+    ),
+  );
+}
+
+class GameScreen extends StatefulWidget {
+  const GameScreen({
+    super.key,
+    required this.game,
+    required this.locale,
+    required this.onToggleTheme,
+  });
+
+  final GameController game;
+  final LocaleController locale;
+  final VoidCallback onToggleTheme;
+
+  @override
+  State<GameScreen> createState() => _GameScreenState();
+}
+
+class _GameScreenState extends State<GameScreen> {
+  late int _handledCompletions = widget.game.completedCount;
+  bool _levelDialogOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.game.addListener(_onGameChanged);
+  }
+
+  @override
+  void dispose() {
+    widget.game.removeListener(_onGameChanged);
+    super.dispose();
+  }
+
+  void _onGameChanged() {
+    _maybeAskLevel();
+    if (widget.game.completedCount <= _handledCompletions) return;
+    _handledCompletions = widget.game.completedCount;
+    final l10n = AppLocalizations.of(context);
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.congratulations),
+        content: Text(l10n.sudokuCompleted),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.ok),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _chooseLevel() async {
+    if (_levelDialogOpen) return;
+    _levelDialogOpen = true;
+    final level = await showLevelDialog(context);
+    _levelDialogOpen = false;
+    if (level != null) {
+      await widget.game.newGame(level);
+    } else {
+      widget.game.skipLevelPrompt();
+    }
+  }
+
+  /// Shows the level chooser as soon as it is known that no game is running.
+  void _maybeAskLevel() {
+    if (!widget.game.needsLevel || _levelDialogOpen || !mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.game.needsLevel) _chooseLevel();
+    });
+  }
+
+  Future<void> _chooseLanguage() async {
+    final l10n = AppLocalizations.of(context);
+    final choice = await showDialog<({Locale? locale})>(
+      context: context,
+      builder: (context) {
+        final selected = widget.locale.value;
+        Widget option(String label, Locale? locale) => ListTile(
+          key: ValueKey('language-${locale?.languageCode ?? 'system'}'),
+          title: Text(label),
+          trailing: selected == locale ? const Icon(Icons.check) : null,
+          onTap: () => Navigator.pop(context, (locale: locale)),
+        );
+        return AlertDialog(
+          title: Text(l10n.language),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              option(l10n.languageSystem, null),
+              option('English', const Locale('en')),
+              option('Italiano', const Locale('it')),
+            ],
+          ),
+        );
+      },
+    );
+    if (choice == null) return;
+    await widget.locale.select(choice.locale);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final game = widget.game;
+    final l10n = AppLocalizations.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return ListenableBuilder(
+      listenable: game,
+      builder: (context, _) => Scaffold(
+        appBar: AppBar(
+          title: const Text('Sudoku'),
+          actions: [
+            IconButton(
+              key: const ValueKey('theme'),
+              tooltip: l10n.toggleTheme,
+              onPressed: widget.onToggleTheme,
+              icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
+            ),
+            IconButton(
+              key: const ValueKey('language'),
+              tooltip: l10n.language,
+              onPressed: _chooseLanguage,
+              icon: const Icon(Icons.translate),
+            ),
+            IconButton(
+              tooltip: l10n.resetGame,
+              onPressed: game.reset,
+              icon: const Icon(Icons.replay),
+            ),
+            IconButton(
+              key: const ValueKey('new-game'),
+              tooltip: l10n.newGame,
+              onPressed: _chooseLevel,
+              icon: const Icon(Icons.play_circle_outline),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: game.loading
+                ? const Center(child: CircularProgressIndicator())
+                : !game.hasGame
+                ? _NoGame(onNewGame: _chooseLevel)
+                : Column(
+                    children: [
+                      Expanded(
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 900),
+                            child: AspectRatio(
+                              aspectRatio: 1,
+                              child: SudokuGrid(game: game),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 600),
+                        child: Column(
+                          children: [
+                            GameActions(game: game),
+                            const SizedBox(height: 4),
+                            NumberPad(game: game),
+                            const SizedBox(height: 8),
+                            Counters(game: game),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown when no game is running: prompts for a level instead of an inert
+/// empty board.
+class _NoGame extends StatelessWidget {
+  const _NoGame({required this.onNewGame});
+
+  final VoidCallback onNewGame;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.grid_on, size: 96, color: colors.outline),
+          const SizedBox(height: 24),
+          FilledButton.icon(
+            key: const ValueKey('new-game-empty'),
+            onPressed: onNewGame,
+            icon: const Icon(Icons.play_circle_outline),
+            label: Text(l10n.newGame),
+          ),
+        ],
+      ),
+    );
+  }
+}

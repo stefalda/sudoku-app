@@ -1,0 +1,173 @@
+/*
+ * qqwing - Sudoku solver and generator
+ * Copyright (C) 2006-2014 Stephen Ostermiller http://ostermiller.org/
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2 of the License, or
+ * (at your option) any later version.
+ */
+
+import 'package:flutter/material.dart';
+
+import 'game.dart';
+import 'generator.dart';
+import 'l10n/app_localizations.dart';
+
+String levelName(AppLocalizations l10n, Level level) => switch (level) {
+  Level.easy => l10n.levelEasy,
+  Level.medium => l10n.levelMedium,
+  Level.hard => l10n.levelHard,
+  Level.veryHard => l10n.levelVeryHard,
+  Level.expert => l10n.levelExpert,
+};
+
+/// Notes / erase / hint buttons plus the current difficulty.
+class GameActions extends StatelessWidget {
+  const GameActions({super.key, required this.game});
+
+  final GameController game;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
+    return Row(
+      children: [
+        IconButton(
+          key: const ValueKey('notes'),
+          tooltip: l10n.editMode,
+          onPressed: game.toggleNotes,
+          icon: Icon(Icons.edit, color: game.notesMode ? colors.error : null),
+        ),
+        IconButton(
+          key: const ValueKey('erase'),
+          tooltip: l10n.delete,
+          onPressed: () => game.input(0),
+          icon: const Icon(Icons.delete_outline),
+        ),
+        IconButton(
+          key: const ValueKey('hint'),
+          tooltip: l10n.hintsTitle,
+          onPressed: game.hint,
+          icon: const Icon(Icons.help_outline),
+        ),
+        const Spacer(),
+        Text(
+          '${l10n.difficulty}: ${levelName(l10n, game.level)}',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+      ],
+    );
+  }
+}
+
+/// 1-9 keypad; numbers already placed nine times are hidden like in the
+/// Angular app.
+class NumberPad extends StatelessWidget {
+  const NumberPad({super.key, required this.game});
+
+  final GameController game;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        for (int value = 1; value <= 9; value++)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: _padButton(context, value, colors),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _padButton(BuildContext context, int value, ColorScheme colors) {
+    final available = !game.isValueCompleted(value);
+    return IgnorePointer(
+      ignoring: !available,
+      child: Opacity(
+        opacity: available ? 1 : 0,
+        child: SizedBox(
+          height: 48,
+          child: OutlinedButton(
+            key: ValueKey('pad-$value'),
+            onPressed: () => game.input(value),
+            style: OutlinedButton.styleFrom(
+              padding: EdgeInsets.zero,
+              backgroundColor: colors.surfaceContainerHighest,
+              side: BorderSide(color: colors.outlineVariant),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            child: Text(
+              '$value',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: colors.onSurface,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class Counters extends StatelessWidget {
+  const Counters({super.key, required this.game});
+
+  final GameController game;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodyMedium;
+    final l10n = AppLocalizations.of(context);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text('${l10n.hints}: ${game.hints}', style: style),
+        const SizedBox(width: 24),
+        Text('${l10n.errors}: ${game.errors}', style: style),
+      ],
+    );
+  }
+}
+
+Future<Level?> showLevelDialog(BuildContext context) {
+  final l10n = AppLocalizations.of(context);
+  return showDialog<Level>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(l10n.newGameTitle),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final level in Level.values)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.tonal(
+                  key: ValueKey('level-${level.id}'),
+                  onPressed: () => Navigator.pop(context, level),
+                  child: Text(levelName(l10n, level)),
+                ),
+              ),
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+      ],
+    ),
+  );
+}

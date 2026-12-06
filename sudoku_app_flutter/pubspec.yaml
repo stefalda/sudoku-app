@@ -1,0 +1,56 @@
+name: sudoku_app
+description: Sudoku for desktop and mobile, generated locally with QQWing.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+  qqwing:
+    path: ../sudoku_generator_dart
+  shared_preferences: ^2.5.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  icons_launcher: ^3.1.0
+  flutter_native_splash: ^2.4.8
+
+flutter:
+  uses-material-design: true
+  generate: true
+
+# dart run icons_launcher:create
+icons_launcher:
+  image_path: assets/icon/icon.png
+  platforms:
+    android:
+      enable: true
+      adaptive_background_color: "#0A64E8"
+      adaptive_foreground_image: assets/icon/icon_foreground.png
+    ios:
+      enable: true
+    macos:
+      enable: true
+    windows:
+      enable: true
+    linux:
+      enable: true
+
+# dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#FFFFFF"
+  color_dark: "#121619"
+  image: assets/splash/splash.png
+  web: false
+  android_12:
+    image: assets/splash/splash_android12.png
+    color: "#FFFFFF"
+    color_dark: "#121619"

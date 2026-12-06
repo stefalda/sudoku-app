@@ -1,0 +1,75 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Italian (`it`).
+class AppLocalizationsIt extends AppLocalizations {
+  AppLocalizationsIt([String locale = 'it']) : super(locale);
+
+  @override
+  String get resetGame => 'Ricomincia il gioco';
+
+  @override
+  String get newGame => 'Nuova partita';
+
+  @override
+  String get difficulty => 'Difficoltà';
+
+  @override
+  String get errors => 'Errori';
+
+  @override
+  String get delete => 'Cancella';
+
+  @override
+  String get editMode => 'Modalità modifica on/off';
+
+  @override
+  String get hints => 'Suggerimenti';
+
+  @override
+  String get hintsTitle =>
+      'Inserisci il valore corretto nella casella selezionata';
+
+  @override
+  String get toggleTheme => 'Cambia tema scuro';
+
+  @override
+  String get language => 'Lingua';
+
+  @override
+  String get languageSystem => 'Sistema';
+
+  @override
+  String get levelEasy => 'Facile';
+
+  @override
+  String get levelMedium => 'Medio';
+
+  @override
+  String get levelHard => 'Difficile';
+
+  @override
+  String get levelVeryHard => 'Molto difficile';
+
+  @override
+  String get levelExpert => 'Esperto';
+
+  @override
+  String get congratulations => 'Congratulazioni!';
+
+  @override
+  String get sudokuCompleted => 'Hai completato il sudoku';
+
+  @override
+  String get newGameTitle => 'Scegli un livello';
+
+  @override
+  String get cancel => 'Annulla';
+
+  @override
+  String get ok => 'OK';
+}

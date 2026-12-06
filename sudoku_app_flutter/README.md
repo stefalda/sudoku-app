@@ -1,0 +1,70 @@
+# Sudoku — Flutter
+
+Desktop and mobile version of the Angular sudoku app in `../src`, with the
+puzzles generated locally by the Dart port of QQWing
+(`../sudoku_generator_dart`). No network calls.
+
+## Run
+
+```bash
+flutter run -d macos      # or: -d ios, -d android, -d windows, -d linux
+```
+
+## Build
+
+```bash
+flutter build macos       # --debug for a quick local build
+flutter build apk
+flutter build ios
+```
+
+## Test
+
+```bash
+flutter test
+```
+
+`test/generator_test.dart` generates a real puzzle for every level, so the test
+run also proves the QQWing integration.
+
+## Features
+
+Same as the Angular app: level chooser (Easy, Medium, Hard, Very Hard, Expert),
+notes (pencil marks), hints, error counter, dark/light theme, and the game is
+saved and restored on the next launch (`shared_preferences`, same keys and JSON
+as the web app).
+
+Levels map on the QQWing difficulties the same way the web service does:
+Easy→simple, Medium→easy, Hard→intermediate, Very Hard→expert, Expert→expert.
+QQWing rates a puzzle by the techniques needed to solve it, not by the number of
+givens, so an easy puzzle can have as few as ~23 givens.
+
+## Languages
+
+English and Italian, with `flutter_localizations` and ARB files in `lib/l10n/`.
+The app follows the system language by default; the translate button in the app
+bar overrides it and the choice is saved (`locale` in `shared_preferences`).
+A language with no ARB file falls back to English.
+
+To add one, copy `lib/l10n/app_en.arb`, translate it, and add the locale to
+`AppLocalizations.supportedLocales` (generated) and to the language dialog in
+`lib/main.dart`.
+
+Regenerate the localization classes with `flutter gen-l10n` (also runs on build).
+
+## Icon and splash
+
+Source art: `../icons/Glossy Sudoku Puzzle Icon with Pencil.png`. Generated assets
+live in `assets/icon/` and `assets/splash/`; regenerate the platform resources
+after changing the art:
+
+```bash
+dart run icons_launcher:create          # launcher icons (android, ios, macos, windows, linux)
+dart run flutter_native_splash:create   # splash (android incl. Android 12+, ios)
+```
+
+## Notes
+
+- Not built for web: the qqwing package uses `dart:io`.
+- Fixed cells cannot be edited (the Angular app lets you overwrite givens).
+- Notes are drawn in their classic 3x3 positions instead of flowing in order.

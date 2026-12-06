@@ -1,0 +1,74 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get resetGame => 'Reset game';
+
+  @override
+  String get newGame => 'New game';
+
+  @override
+  String get difficulty => 'Difficulty';
+
+  @override
+  String get errors => 'Errors';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get editMode => 'Edit mode on/off';
+
+  @override
+  String get hints => 'Hints';
+
+  @override
+  String get hintsTitle => 'Insert the right value in the selected cell';
+
+  @override
+  String get toggleTheme => 'Toggle dark mode';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get languageSystem => 'System';
+
+  @override
+  String get levelEasy => 'Easy';
+
+  @override
+  String get levelMedium => 'Medium';
+
+  @override
+  String get levelHard => 'Hard';
+
+  @override
+  String get levelVeryHard => 'Very Hard';
+
+  @override
+  String get levelExpert => 'Expert';
+
+  @override
+  String get congratulations => 'Congratulations!';
+
+  @override
+  String get sudokuCompleted => 'You\'ve completed the sudoku';
+
+  @override
+  String get newGameTitle => 'Choose a level';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get ok => 'OK';
+}
