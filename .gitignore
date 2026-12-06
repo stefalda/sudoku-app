@@ -40,3 +40,6 @@ testem.log
 # System files
 .DS_Store
 Thumbs.db
+
+
+sudoku_generator_dart/qqwing-1.3.4/*
