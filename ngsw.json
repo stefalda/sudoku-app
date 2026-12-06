@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1735204998035,
+  "timestamp": 1796593293458,
   "index": "/sudoku-app/index.html",
   "assetGroups": [
     {
@@ -170,7 +170,7 @@
     "/sudoku-app/favicon-16x16.png": "cfece1a47ad212449fbf68a988aa0859603c6a0e",
     "/sudoku-app/favicon-32x32.png": "8920f07ea000522821c82c06a4217c5188307816",
     "/sudoku-app/favicon.ico": "fbcf65cf365c0fddb672a6b1cc93fb8144c9da6f",
-    "/sudoku-app/index.html": "af217778cfff6b430f937ea8ef2e7f4f799d4998",
+    "/sudoku-app/index.html": "0ad5595b2730966dd06bc931551b3c8905088b4e",
     "/sudoku-app/ios/100.png": "3111748d53009d51be824cff30ed889f7d24732d",
     "/sudoku-app/ios/1024.png": "ea304745da8fbc4cb8150e19aa256cdb4d96cae2",
     "/sudoku-app/ios/114.png": "75d4dede1dadf9936c7652e6a64c24e7af2b3be4",
