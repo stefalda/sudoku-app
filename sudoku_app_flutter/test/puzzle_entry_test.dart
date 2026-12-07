@@ -8,7 +8,11 @@
  * (at your option) any later version.
  */
 
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sudoku_app/game.dart';
@@ -30,10 +34,17 @@ Future<PuzzleCheck> checkOk(List<int> p) async =>
 Future<PuzzleCheck> checkUnsolvable(List<int> p) async =>
     (solvable: false, unique: false, solution: <int>[]);
 
+/// 1x1 transparent PNG, so Image.memory has something valid to decode.
+final Uint8List tinyPng = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+);
+
 Future<void> pumpEntry(
   WidgetTester tester,
   GameController game, {
   PuzzleChecker checker = checkOk,
+  Future<XFile?> Function(ImageSource source)? photoPicker,
+  PuzzleReader? reader,
 }) async {
   tester.view.physicalSize = const Size(900, 1400);
   tester.view.devicePixelRatio = 1;
@@ -43,7 +54,12 @@ Future<void> pumpEntry(
       locale: const Locale('en'),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
-      home: PuzzleEntryScreen(game: game, checker: checker),
+      home: PuzzleEntryScreen(
+        game: game,
+        checker: checker,
+        photoPicker: photoPicker ?? (source) async => null,
+        reader: reader,
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -136,6 +152,66 @@ void main() {
 
     expect(find.text('This puzzle has no solution'), findsOneWidget);
     expect(game.hasGame, isFalse);
+  });
+
+  testWidgets('a photo is read and pre-fills the grid', (tester) async {
+    final game = GameController(autoTick: false);
+    await pumpEntry(
+      tester,
+      game,
+      photoPicker: (source) async =>
+          XFile.fromData(tinyPng, name: 'sudoku.png'),
+      reader: (path) async => [for (final c in puzzle.split('')) int.parse(c)],
+    );
+
+    await tester.tap(find.byKey(const ValueKey('photo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gallery'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Check the recognised digits against the photo'),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('puzzle-cell-0-0')),
+        matching: find.text('5'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('puzzle-cell-0-1')),
+        matching: find.text('3'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('an unreadable photo keeps the grid empty', (tester) async {
+    final game = GameController(autoTick: false);
+    await pumpEntry(
+      tester,
+      game,
+      photoPicker: (source) async =>
+          XFile.fromData(tinyPng, name: 'blurry.png'),
+      reader: (path) async => null,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('photo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gallery'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not read the puzzle, type it in'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('puzzle-cell-0-0')),
+        matching: find.text('5'),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('the erase button clears the selected cell', (tester) async {

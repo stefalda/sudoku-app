@@ -16,6 +16,7 @@ import 'controls.dart';
 import 'game.dart';
 import 'generator.dart';
 import 'l10n/app_localizations.dart';
+import 'ocr.dart';
 import 'sudoku_grid.dart';
 
 /// Reads digits from pasted text: 1-9 are values, 0 and '.' are empty cells;
@@ -32,14 +33,11 @@ List<int> parsePuzzleText(String text) {
   return digits;
 }
 
-Future<Uint8List?> pickPuzzlePhoto(ImageSource source) async {
-  final file = await ImagePicker().pickImage(
-    source: source,
-    maxWidth: 2000,
-    imageQuality: 90,
-  );
-  return file?.readAsBytes();
-}
+Future<XFile?> pickPuzzlePhoto(ImageSource source) =>
+    ImagePicker().pickImage(source: source, maxWidth: 2000, imageQuality: 90);
+
+/// Reads the digits from a photo; null when OCR is not available or fails.
+typedef PuzzleReader = Future<List<int>?> Function(String imagePath);
 
 /// Type in an existing puzzle (or keep a photo of it on screen) and play it.
 /// Input works like the game: tap a cell, then the number pad below.
@@ -49,11 +47,15 @@ class PuzzleEntryScreen extends StatefulWidget {
     required this.game,
     this.checker = checkPuzzle,
     this.photoPicker = pickPuzzlePhoto,
+    this.reader,
   });
 
   final GameController game;
   final PuzzleChecker checker;
-  final Future<Uint8List?> Function(ImageSource source) photoPicker;
+  final Future<XFile?> Function(ImageSource source) photoPicker;
+
+  /// Injected by tests; null means "use ML Kit when the platform has it".
+  final PuzzleReader? reader;
 
   @override
   State<PuzzleEntryScreen> createState() => _PuzzleEntryScreenState();
@@ -66,6 +68,7 @@ class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
   Uint8List? _photo;
   bool _checking = false;
   String? _error;
+  String? _notice;
 
   void _select(int row, int col) {
     setState(() {
@@ -110,16 +113,30 @@ class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
   }
 
   Future<void> _pickPhoto(ImageSource source) async {
+    final l10n = AppLocalizations.of(context);
+    final XFile? file;
     try {
-      final bytes = await widget.photoPicker(source);
-      if (bytes == null || !mounted) return;
-      setState(() => _photo = bytes);
+      file = await widget.photoPicker(source);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context).photo)),
-      );
+      setState(() => _notice = l10n.ocrFailed);
+      return;
     }
+    if (file == null) return;
+    final bytes = await file.readAsBytes();
+    if (!mounted) return;
+    setState(() => _photo = bytes);
+
+    final reader = widget.reader;
+    if (reader == null && !ocrSupported) return;
+    final digits = await (reader ?? recognisePuzzle)(file.path);
+    if (!mounted) return;
+    if (digits == null) {
+      setState(() => _notice = l10n.ocrFailed);
+      return;
+    }
+    _fill(digits);
+    setState(() => _notice = l10n.ocrReview);
   }
 
   Future<void> _play() async {
@@ -213,13 +230,16 @@ class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
                     ),
                   ),
                 ),
-              if (_error != null)
+              if (_error != null || _notice != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
-                    _error!,
+                    _error ?? _notice!,
+                    key: const ValueKey('entry-message'),
                     style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+                      color: _error != null
+                          ? Theme.of(context).colorScheme.error
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),

@@ -36,5 +36,7 @@
   "puzzleEmpty": "Enter at least one digit",
   "puzzleNotSolvable": "This puzzle has no solution",
   "puzzleNotUnique": "This puzzle has more than one solution",
-  "levelCustom": "Custom"
+  "levelCustom": "Custom",
+  "ocrReview": "Check the recognised digits against the photo",
+  "ocrFailed": "Could not read the puzzle, type it in"
 }

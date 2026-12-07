@@ -120,4 +120,11 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get levelCustom => 'Personalizzato';
+
+  @override
+  String get ocrReview =>
+      'Controlla le cifre riconosciute confrontandole con la foto';
+
+  @override
+  String get ocrFailed => 'Non riesco a leggere lo schema, inseriscilo a mano';
 }

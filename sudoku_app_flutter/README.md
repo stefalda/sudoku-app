@@ -44,10 +44,15 @@ on the next launch (`shared_preferences`).
 - Save for later (`bookmark` button): puts the game aside and leaves the app
   ready for a new one; the level chooser then offers to resume it, also after a
   restart.
-- Insert puzzle: type the digits, paste a line of 81 characters, or keep a photo
-  of the sudoku on screen while typing (`image_picker`). The puzzle is checked
-  with qqwing and must be solvable with a unique solution.
-  Photo digit recognition (OCR) is not implemented: the photo is a reference.
+- Insert puzzle: type the digits with the number pad, paste a line of 81
+  characters, or take/pick a photo. On Android and iOS the photo is read with
+  ML Kit (on-device, no network) and the recognised digits are pre-filled for
+  review, with the photo still on screen; on desktop the photo is a reference
+  only. The puzzle is checked with qqwing and must be solvable with a unique
+  solution.
+  OCR assumes a roughly frontal photo where the grid fills the frame; the
+  digits are clustered into nine rows and columns, so a badly skewed photo
+  gives up instead of guessing.
 - Leaderboard: every completed game is recorded with level, errors, hints and
   the playing time. Abandoned games are not recorded. Time is counted only
   while a game is in progress and the app is in the foreground, so locking the

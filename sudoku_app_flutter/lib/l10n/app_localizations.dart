@@ -319,6 +319,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Custom'**
   String get levelCustom;
+
+  /// No description provided for @ocrReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the recognised digits against the photo'**
+  String get ocrReview;
+
+  /// No description provided for @ocrFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the puzzle, type it in'**
+  String get ocrFailed;
 }
 
 class _AppLocalizationsDelegate

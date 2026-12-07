@@ -119,4 +119,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get levelCustom => 'Custom';
+
+  @override
+  String get ocrReview => 'Check the recognised digits against the photo';
+
+  @override
+  String get ocrFailed => 'Could not read the puzzle, type it in';
 }
