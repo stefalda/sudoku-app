@@ -38,5 +38,7 @@
   "puzzleNotUnique": "Questo schema ha più di una soluzione",
   "levelCustom": "Personalizzato",
   "ocrReview": "Controlla le cifre riconosciute confrontandole con la foto",
-  "ocrFailed": "Non riesco a leggere lo schema: inquadra un solo schema, dritto, oppure inseriscilo a mano"
+  "ocrFailed": "Non riesco a leggere lo schema: inquadra un solo schema, dritto, oppure inseriscilo a mano",
+  "movePhoto": "Sposta e ingrandisci la foto",
+  "photoOpacity": "Trasparenza foto"
 }

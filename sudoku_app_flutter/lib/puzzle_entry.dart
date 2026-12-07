@@ -70,6 +70,13 @@ class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
   String? _error;
   String? _notice;
 
+  /// Photo drawn under the grid, so the recognised digits can be checked
+  /// against the picture cell by cell.
+  double _photoOpacity = 0.55;
+  bool _movingPhoto = false;
+
+  static const List<double> _opacities = [0.35, 0.55, 0.8, 0];
+
   void _select(int row, int col) {
     setState(() {
       _selected = (row: row, col: col);
@@ -125,7 +132,10 @@ class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
     if (file == null) return;
     final bytes = await file.readAsBytes();
     if (!mounted) return;
-    setState(() => _photo = bytes);
+    setState(() {
+      _photo = bytes;
+      _photoOpacity = 0.55;
+    });
 
     final reader = widget.reader;
     if (reader == null && !ocrSupported) return;
@@ -174,7 +184,12 @@ class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
-              Row(
+              // A Wrap, not a Row: five buttons plus Play overflow a 360dp
+              // phone (the AppBar already taught us that).
+              Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   IconButton(
                     key: const ValueKey('paste'),
@@ -204,7 +219,27 @@ class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
                       ),
                     ],
                   ),
-                  const Spacer(),
+                  if (_photo != null) ...[
+                    IconButton(
+                      key: const ValueKey('move-photo'),
+                      tooltip: l10n.movePhoto,
+                      isSelected: _movingPhoto,
+                      selectedIcon: const Icon(Icons.check_box_outlined),
+                      onPressed: () =>
+                          setState(() => _movingPhoto = !_movingPhoto),
+                      icon: const Icon(Icons.open_with),
+                    ),
+                    IconButton(
+                      key: const ValueKey('photo-opacity'),
+                      tooltip: l10n.photoOpacity,
+                      onPressed: () => setState(() {
+                        final index = _opacities.indexOf(_photoOpacity);
+                        _photoOpacity =
+                            _opacities[(index + 1) % _opacities.length];
+                      }),
+                      icon: const Icon(Icons.opacity),
+                    ),
+                  ],
                   FilledButton.icon(
                     key: const ValueKey('play'),
                     onPressed: _checking ? null : _play,
@@ -219,17 +254,6 @@ class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
                   ),
                 ],
               ),
-              if (_photo != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: GestureDetector(
-                    onTap: () => _showPhoto(context),
-                    child: SizedBox(
-                      height: 120,
-                      child: Image.memory(_photo!, fit: BoxFit.contain),
-                    ),
-                  ),
-                ),
               if (_error != null || _notice != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
@@ -247,7 +271,19 @@ class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 520),
-                    child: AspectRatio(aspectRatio: 1, child: _entryGrid()),
+                    child: AspectRatio(
+                      aspectRatio: 1,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (_photo != null) _photoLayer(),
+                          IgnorePointer(
+                            ignoring: _movingPhoto,
+                            child: _entryGrid(),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -258,6 +294,20 @@ class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _photoLayer() {
+    return ClipRect(
+      child: Opacity(
+        key: const ValueKey('photo-overlay'),
+        opacity: _photoOpacity,
+        child: InteractiveViewer(
+          minScale: 0.5,
+          maxScale: 5,
+          child: Image.memory(_photo!, fit: BoxFit.cover),
         ),
       ),
     );
@@ -295,7 +345,9 @@ class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
       onTap: () => _select(row, col),
       child: Container(
         decoration: BoxDecoration(
-          color: isSelected ? colors.primaryContainer : colors.surface,
+          color: isSelected
+              ? colors.primaryContainer.withValues(alpha: 0.8)
+              : colors.surface.withValues(alpha: 0.55),
           border: sudokuCellBorder(colors, row, col),
         ),
         child: LayoutBuilder(
@@ -310,15 +362,6 @@ class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  void _showPhoto(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      builder: (context) => Dialog(
-        child: InteractiveViewer(maxScale: 4, child: Image.memory(_photo!)),
       ),
     );
   }

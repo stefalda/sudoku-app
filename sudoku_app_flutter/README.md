@@ -45,7 +45,10 @@ on the next launch (`shared_preferences`).
   ready for a new one; the level chooser then offers to resume it, also after a
   restart.
 - Insert puzzle: type the digits with the number pad, paste a line of 81
-  characters, or take/pick a photo. On Android and iOS the photo is read with
+  characters, or take/pick a photo. The photo is drawn *under* the grid so the
+  recognised digits can be checked cell by cell: the opacity button cycles
+  35/55/80/0 %, and the move button lets you pan and zoom the photo (cell taps
+  are disabled while moving). On Android and iOS the photo is read with
   ML Kit (on-device, no network) and the recognised digits are pre-filled for
   review, with the photo still on screen; on desktop the photo is a reference
   only. The puzzle is checked with qqwing and must be solvable with a unique

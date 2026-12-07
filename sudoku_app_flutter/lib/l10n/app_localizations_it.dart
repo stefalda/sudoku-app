@@ -128,4 +128,10 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get ocrFailed =>
       'Non riesco a leggere lo schema: inquadra un solo schema, dritto, oppure inseriscilo a mano';
+
+  @override
+  String get movePhoto => 'Sposta e ingrandisci la foto';
+
+  @override
+  String get photoOpacity => 'Trasparenza foto';
 }

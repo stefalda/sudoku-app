@@ -331,6 +331,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not read the puzzle: frame a single grid, straight on, or type it in'**
   String get ocrFailed;
+
+  /// No description provided for @movePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Move and zoom the photo'**
+  String get movePhoto;
+
+  /// No description provided for @photoOpacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo opacity'**
+  String get photoOpacity;
 }
 
 class _AppLocalizationsDelegate

@@ -189,6 +189,49 @@ void main() {
     );
   });
 
+  testWidgets('the photo shows under the grid and can be moved', (
+    tester,
+  ) async {
+    final game = GameController(autoTick: false);
+    await pumpEntry(
+      tester,
+      game,
+      photoPicker: (source) async =>
+          XFile.fromData(tinyPng, name: 'sudoku.png'),
+      reader: (path) async => [for (final c in puzzle.split('')) int.parse(c)],
+    );
+
+    await tester.tap(find.byKey(const ValueKey('photo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gallery'));
+    await tester.pumpAndSettle();
+
+    double opacity() => tester
+        .widget<Opacity>(find.byKey(const ValueKey('photo-overlay')))
+        .opacity;
+    expect(opacity(), closeTo(0.55, 0.001));
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('photo-opacity')));
+    await tester.pump();
+    expect(opacity(), closeTo(0.8, 0.001));
+
+    // Moving the photo takes the taps away from the cells.
+    await tester.tap(find.byKey(const ValueKey('move-photo')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('puzzle-cell-4-4')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pad-7')));
+    await tester.pump();
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('puzzle-cell-4-4')),
+        matching: find.text('7'),
+      ),
+      findsNothing,
+    );
+  });
+
   testWidgets('an unreadable photo keeps the grid empty', (tester) async {
     final game = GameController(autoTick: false);
     await pumpEntry(

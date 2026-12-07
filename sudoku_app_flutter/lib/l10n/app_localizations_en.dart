@@ -126,4 +126,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ocrFailed =>
       'Could not read the puzzle: frame a single grid, straight on, or type it in';
+
+  @override
+  String get movePhoto => 'Move and zoom the photo';
+
+  @override
+  String get photoOpacity => 'Photo opacity';
 }
