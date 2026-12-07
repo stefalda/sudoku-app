@@ -40,5 +40,14 @@
   "ocrReview": "Check the recognised digits against the photo",
   "ocrFailed": "Could not read the puzzle: frame a single grid, straight on, or type it in",
   "movePhoto": "Move and zoom the photo",
-  "photoOpacity": "Photo opacity"
+  "photoOpacity": "Photo opacity",
+  "readGrid": "Read the grid",
+  "ocrFailedCount": "Could not read the grid ({count} digits found): frame a single grid, straight on, or type it in",
+  "@ocrFailedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

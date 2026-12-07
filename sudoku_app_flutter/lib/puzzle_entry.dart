@@ -8,7 +8,11 @@
  * (at your option) any later version.
  */
 
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -36,8 +40,8 @@ List<int> parsePuzzleText(String text) {
 Future<XFile?> pickPuzzlePhoto(ImageSource source) =>
     ImagePicker().pickImage(source: source, maxWidth: 2000, imageQuality: 90);
 
-/// Reads the digits from a photo; null when OCR is not available or fails.
-typedef PuzzleReader = Future<List<int>?> Function(String imagePath);
+/// Reads the digits from a photo; null grid when OCR is not available or fails.
+typedef PuzzleReader = Future<PuzzleRead> Function(String imagePath);
 
 /// Type in an existing puzzle (or keep a photo of it on screen) and play it.
 /// Input works like the game: tap a cell, then the number pad below.
@@ -63,6 +67,7 @@ class PuzzleEntryScreen extends StatefulWidget {
 
 class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
   final List<int> _digits = List<int>.filled(81, 0);
+  final GlobalKey _photoKey = GlobalKey();
 
   ({int row, int col})? _selected;
   Uint8List? _photo;
@@ -139,14 +144,53 @@ class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
 
     final reader = widget.reader;
     if (reader == null && !ocrSupported) return;
-    final digits = await (reader ?? recognisePuzzle)(file.path);
+    await _applyRead(await (reader ?? recognisePuzzle)(file.path));
+  }
+
+  Future<void> _applyRead(PuzzleRead read) async {
     if (!mounted) return;
-    if (digits == null) {
+    final l10n = AppLocalizations.of(context);
+    final grid = read.grid;
+    if (grid == null) {
+      setState(() => _notice = l10n.ocrFailedCount(read.digits));
+      return;
+    }
+    _fill(grid);
+    setState(() => _notice = l10n.ocrReview);
+  }
+
+  /// Re-reads only the part of the photo framed in the grid area, so the player
+  /// can zoom on a single puzzle (or on a page with several).
+  Future<void> _rereadPhoto() async {
+    if (_photo == null || widget.reader == null && !ocrSupported) return;
+    final l10n = AppLocalizations.of(context);
+    // Capture at full opacity; the overlay is only a viewing aid.
+    final opacity = _photoOpacity;
+    if (opacity != 1) {
+      setState(() => _photoOpacity = 1);
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    final boundary =
+        _photoKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+    ByteData? data;
+    if (boundary != null) {
+      final image = await boundary.toImage(pixelRatio: 3);
+      data = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+    }
+    if (!mounted) return;
+    if (opacity != 1) setState(() => _photoOpacity = opacity);
+    if (data == null) {
       setState(() => _notice = l10n.ocrFailed);
       return;
     }
-    _fill(digits);
-    setState(() => _notice = l10n.ocrReview);
+    final file = File(
+      '${Directory.systemTemp.path}/grid-'
+      '${DateTime.now().microsecondsSinceEpoch}.png',
+    );
+    await file.writeAsBytes(data.buffer.asUint8List());
+    final reader = widget.reader ?? recognisePuzzle;
+    await _applyRead(await reader(file.path));
   }
 
   Future<void> _play() async {
@@ -230,6 +274,12 @@ class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
                       icon: const Icon(Icons.open_with),
                     ),
                     IconButton(
+                      key: const ValueKey('reread'),
+                      tooltip: l10n.readGrid,
+                      onPressed: _rereadPhoto,
+                      icon: const Icon(Icons.document_scanner_outlined),
+                    ),
+                    IconButton(
                       key: const ValueKey('photo-opacity'),
                       tooltip: l10n.photoOpacity,
                       onPressed: () => setState(() {
@@ -300,14 +350,17 @@ class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
   }
 
   Widget _photoLayer() {
-    return ClipRect(
-      child: Opacity(
-        key: const ValueKey('photo-overlay'),
-        opacity: _photoOpacity,
-        child: InteractiveViewer(
-          minScale: 0.5,
-          maxScale: 5,
-          child: Image.memory(_photo!, fit: BoxFit.cover),
+    return Opacity(
+      key: const ValueKey('photo-overlay'),
+      opacity: _photoOpacity,
+      child: RepaintBoundary(
+        key: _photoKey,
+        child: ClipRect(
+          child: InteractiveViewer(
+            minScale: 0.5,
+            maxScale: 5,
+            child: Image.memory(_photo!, fit: BoxFit.cover),
+          ),
         ),
       ),
     );

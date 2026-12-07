@@ -161,7 +161,8 @@ void main() {
       game,
       photoPicker: (source) async =>
           XFile.fromData(tinyPng, name: 'sudoku.png'),
-      reader: (path) async => [for (final c in puzzle.split('')) int.parse(c)],
+      reader: (path) async =>
+          (grid: [for (final c in puzzle.split('')) int.parse(c)], digits: 30),
     );
 
     await tester.tap(find.byKey(const ValueKey('photo')));
@@ -198,7 +199,8 @@ void main() {
       game,
       photoPicker: (source) async =>
           XFile.fromData(tinyPng, name: 'sudoku.png'),
-      reader: (path) async => [for (final c in puzzle.split('')) int.parse(c)],
+      reader: (path) async =>
+          (grid: [for (final c in puzzle.split('')) int.parse(c)], digits: 30),
     );
 
     await tester.tap(find.byKey(const ValueKey('photo')));
@@ -239,7 +241,7 @@ void main() {
       game,
       photoPicker: (source) async =>
           XFile.fromData(tinyPng, name: 'blurry.png'),
-      reader: (path) async => null,
+      reader: (path) async => (grid: null, digits: 6),
     );
 
     await tester.tap(find.byKey(const ValueKey('photo')));
@@ -249,7 +251,8 @@ void main() {
 
     expect(
       find.text(
-        'Could not read the puzzle: frame a single grid, straight on, or type it in',
+        'Could not read the grid (6 digits found): frame a single grid, '
+        'straight on, or type it in',
       ),
       findsOneWidget,
     );

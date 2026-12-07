@@ -132,4 +132,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get photoOpacity => 'Photo opacity';
+
+  @override
+  String get readGrid => 'Read the grid';
+
+  @override
+  String ocrFailedCount(int count) {
+    return 'Could not read the grid ($count digits found): frame a single grid, straight on, or type it in';
+  }
 }

@@ -29,11 +29,15 @@ class OcrToken {
   final Rect? box;
 }
 
+/// What a photo gave us: the grid if it could be arranged, and how many digits
+/// were seen at all (useful to tell the player why it failed).
+typedef PuzzleRead = ({List<int>? grid, int digits});
+
 /// Reads the digits of a sudoku photo and returns the 81 cells (0 = empty).
 ///
-/// Returns null when the digits cannot be arranged in a 9x9 grid: the caller
-/// keeps the photo on screen and lets the player type the puzzle in.
-Future<List<int>?> recognisePuzzle(String imagePath) async {
+/// [PuzzleRead.grid] is null when the digits cannot be arranged in a 9x9 grid:
+/// the caller keeps the photo on screen and lets the player type it in.
+Future<PuzzleRead> recognisePuzzle(String imagePath) async {
   final recogniser = TextRecognizer(script: TextRecognitionScript.latin);
   try {
     final image = InputImage.fromFilePath(imagePath);
@@ -53,12 +57,22 @@ Future<List<int>?> recognisePuzzle(String imagePath) async {
         }
       }
     }
-    return gridFromTokens(tokens);
+    return (grid: gridFromTokens(tokens), digits: _countDigits(tokens));
   } catch (_) {
-    return null;
+    return (grid: null, digits: 0);
   } finally {
     await recogniser.close();
   }
+}
+
+/// Digits the recogniser produced, merged tokens counted one by one.
+int _countDigits(List<OcrToken> tokens) {
+  var count = 0;
+  for (final token in tokens) {
+    final text = token.text.replaceAll(RegExp(r'\s+'), '');
+    if (RegExp(r'^[1-9]+$').hasMatch(text)) count += text.length;
+  }
+  return count;
 }
 
 /// Arranges single digit tokens in a 9x9 grid.

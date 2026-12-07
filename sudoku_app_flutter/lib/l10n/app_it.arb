@@ -40,5 +40,14 @@
   "ocrReview": "Controlla le cifre riconosciute confrontandole con la foto",
   "ocrFailed": "Non riesco a leggere lo schema: inquadra un solo schema, dritto, oppure inseriscilo a mano",
   "movePhoto": "Sposta e ingrandisci la foto",
-  "photoOpacity": "Trasparenza foto"
+  "photoOpacity": "Trasparenza foto",
+  "readGrid": "Rileggi la griglia",
+  "ocrFailedCount": "Non riesco a leggere lo schema ({count} cifre trovate): inquadra un solo schema, dritto, oppure inseriscilo a mano",
+  "@ocrFailedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

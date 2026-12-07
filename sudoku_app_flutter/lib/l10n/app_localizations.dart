@@ -343,6 +343,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Photo opacity'**
   String get photoOpacity;
+
+  /// No description provided for @readGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the grid'**
+  String get readGrid;
+
+  /// No description provided for @ocrFailedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the grid ({count} digits found): frame a single grid, straight on, or type it in'**
+  String ocrFailedCount(int count);
 }
 
 class _AppLocalizationsDelegate

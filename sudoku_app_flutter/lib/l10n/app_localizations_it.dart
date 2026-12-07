@@ -134,4 +134,12 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get photoOpacity => 'Trasparenza foto';
+
+  @override
+  String get readGrid => 'Rileggi la griglia';
+
+  @override
+  String ocrFailedCount(int count) {
+    return 'Non riesco a leggere lo schema ($count cifre trovate): inquadra un solo schema, dritto, oppure inseriscilo a mano';
+  }
 }
