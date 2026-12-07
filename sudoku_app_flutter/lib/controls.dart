@@ -139,25 +139,41 @@ class Counters extends StatelessWidget {
   }
 }
 
-Future<Level?> showLevelDialog(BuildContext context) {
+/// Either a level for a new game, or resuming the game saved for later.
+typedef LevelChoice = ({Level? level, bool resume});
+
+Future<LevelChoice?> showLevelDialog(
+  BuildContext context, {
+  bool canResume = false,
+}) {
   final l10n = AppLocalizations.of(context);
-  return showDialog<Level>(
+  Widget option(Widget button) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: SizedBox(width: double.infinity, child: button),
+  );
+  return showDialog<LevelChoice>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(l10n.newGameTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (canResume)
+            option(
+              FilledButton(
+                key: const ValueKey('resume-saved'),
+                onPressed: () =>
+                    Navigator.pop(context, (level: null, resume: true)),
+                child: Text(l10n.resumeSaved),
+              ),
+            ),
           for (final level in Level.values)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton.tonal(
-                  key: ValueKey('level-${level.id}'),
-                  onPressed: () => Navigator.pop(context, level),
-                  child: Text(levelName(l10n, level)),
-                ),
+            option(
+              FilledButton.tonal(
+                key: ValueKey('level-${level.id}'),
+                onPressed: () =>
+                    Navigator.pop(context, (level: level, resume: false)),
+                child: Text(levelName(l10n, level)),
               ),
             ),
         ],

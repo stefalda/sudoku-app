@@ -110,6 +110,18 @@ abstract class AppLocalizations {
   /// **'New game'**
   String get newGame;
 
+  /// No description provided for @saveForLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Save for later'**
+  String get saveForLater;
+
+  /// No description provided for @resumeSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume saved game'**
+  String get resumeSaved;
+
   /// No description provided for @difficulty.
   ///
   /// In en, this message translates to:
@@ -253,18 +265,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No games played yet'**
   String get leaderboardEmpty;
-
-  /// No description provided for @completed.
-  ///
-  /// In en, this message translates to:
-  /// **'Completed'**
-  String get completed;
-
-  /// No description provided for @abandoned.
-  ///
-  /// In en, this message translates to:
-  /// **'Abandoned'**
-  String get abandoned;
 }
 
 class _AppLocalizationsDelegate

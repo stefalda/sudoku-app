@@ -9,6 +9,9 @@
  */
 
 import 'package:flutter/widgets.dart';
+
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sudoku_app/game.dart';
@@ -35,19 +38,14 @@ GameController newController({PuzzleGenerator? generator}) => GameController(
   autoTick: false,
 );
 
-Score score({
-  required int seconds,
-  bool completed = true,
-  DateTime? at,
-  String level = 'EASY',
-}) => Score(
-  level: level,
-  completed: completed,
-  seconds: seconds,
-  errors: 0,
-  hints: 0,
-  finishedAt: at ?? DateTime(2026, 12, 7, 10),
-);
+Score score({required int seconds, DateTime? at, String level = 'EASY'}) =>
+    Score(
+      level: level,
+      seconds: seconds,
+      errors: 0,
+      hints: 0,
+      finishedAt: at ?? DateTime(2026, 12, 7, 10),
+    );
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -88,6 +86,20 @@ void main() {
     });
   });
 
+  test('a hint is marked so the cell can animate', () async {
+    final game = newController();
+    await game.newGame(Level.easy);
+    expect(game.hinted, isNull);
+    expect(game.hintPulse, 0);
+
+    game.select(0, 0);
+    game.hint();
+
+    expect(game.hinted, (row: 0, col: 0));
+    expect(game.hintPulse, 1);
+    expect(game.grid[0][0].value, 1);
+  });
+
   group('scores', () {
     test('a completed game records level, result and playing time', () async {
       final game = newController(generator: generatorFrom(almostDone));
@@ -99,7 +111,6 @@ void main() {
 
       expect(game.scores, hasLength(1));
       final entry = game.scores.single;
-      expect(entry.completed, isTrue);
       expect(entry.seconds, 3);
       expect(entry.level, 'EASY');
 
@@ -107,10 +118,9 @@ void main() {
       final preferences = await SharedPreferences.getInstance();
       final saved = preferences.getString(GameController.scoresKey)!;
       expect(saved, contains('"seconds":3'));
-      expect(saved, contains('"completed":true'));
     });
 
-    test('starting a new game records the abandoned one', () async {
+    test('starting a new game does not record anything', () async {
       final game = newController();
       await game.newGame(Level.easy);
       game.tick();
@@ -118,9 +128,7 @@ void main() {
 
       await game.newGame(Level.hard);
 
-      expect(game.scores, hasLength(1));
-      expect(game.scores.single.completed, isFalse);
-      expect(game.scores.single.seconds, 2);
+      expect(game.scores, isEmpty);
       expect(game.elapsedSeconds, 0);
       expect(game.level, Level.hard);
     });
@@ -144,19 +152,89 @@ void main() {
       await restored.restore();
       expect(restored.scores, hasLength(1));
       expect(restored.scores.single.seconds, 1);
-      expect(restored.scores.single.completed, isTrue);
     });
 
-    test('completed games rank by time, then abandoned by date', () {
+    test('completed games rank by playing time', () {
       final ranked = rankedScores([
         score(seconds: 120),
         score(seconds: 30),
-        score(seconds: 90, completed: false, at: DateTime(2026, 1, 1)),
-        score(seconds: 45, completed: false, at: DateTime(2026, 6, 1)),
+        score(seconds: 90, level: 'HARD'),
       ]);
 
-      expect(ranked.map((s) => s.seconds), [30, 120, 45, 90]);
-      expect(ranked.map((s) => s.completed), [true, true, false, false]);
+      expect(ranked.map((s) => s.seconds), [30, 90, 120]);
+    });
+
+    test('legacy abandoned entries are ignored', () async {
+      SharedPreferences.setMockInitialValues({
+        GameController.scoresKey:
+            '[{"level":"EASY","completed":false,"seconds":10,"errors":0,"hints":0,"finishedAt":"2026-12-07T10:00:00.000"},'
+            '{"level":"HARD","completed":true,"seconds":50,"errors":1,"hints":0,"finishedAt":"2026-12-07T11:00:00.000"}]',
+      });
+
+      final game = newController();
+      await game.restore();
+
+      expect(game.scores, hasLength(1));
+      expect(game.scores.single.seconds, 50);
+    });
+  });
+
+  group('save for later', () {
+    test('saves the game and leaves nothing in progress', () async {
+      final game = newController();
+      await game.newGame(Level.hard);
+      game.tick();
+      game.tick();
+      game.place(0, 0, 1);
+
+      await game.saveForLater();
+
+      expect(game.hasSavedGame, isTrue);
+      expect(game.hasGame, isFalse);
+      expect(game.clockRunning, isFalse);
+      expect(game.elapsedSeconds, 0);
+
+      final preferences = await SharedPreferences.getInstance();
+      expect(preferences.getString(GameController.savedStateKey), isNotNull);
+      final saved = jsonDecode(
+        preferences.getString(GameController.stateKey)!,
+      ) as Map<String, Object?>;
+      expect(((saved['grid'] as List).first as List).first['value'], 0);
+    });
+
+    test('resuming brings back grid, level and time', () async {
+      final game = newController();
+      await game.newGame(Level.hard);
+      game.tick();
+      game.tick();
+      game.place(0, 0, 1);
+      await game.saveForLater();
+
+      final fresh = newController();
+      await fresh.restore();
+      expect(fresh.hasSavedGame, isTrue);
+      expect(fresh.hasGame, isFalse);
+
+      await fresh.resumeSaved();
+
+      expect(fresh.hasSavedGame, isFalse);
+      expect(fresh.hasGame, isTrue);
+      expect(fresh.level, Level.hard);
+      expect(fresh.grid[0][0].value, 1);
+      expect(fresh.elapsedSeconds, 2);
+      expect(fresh.clockRunning, isTrue);
+      final preferences = await SharedPreferences.getInstance();
+      expect(preferences.getString(GameController.savedStateKey), isNull);
+    });
+
+    test('a completed game cannot be saved for later', () async {
+      final game = newController(generator: generatorFrom(almostDone));
+      await game.newGame(Level.easy);
+      game.place(8, 8, 9);
+
+      expect(game.canSaveForLater, isFalse);
+      await game.saveForLater();
+      expect(game.hasSavedGame, isFalse);
     });
   });
 

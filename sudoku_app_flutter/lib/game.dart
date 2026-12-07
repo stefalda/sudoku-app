@@ -68,7 +68,6 @@ Board copyBoard(Board board) => List.generate(
 class Score {
   Score({
     required this.level,
-    required this.completed,
     required this.seconds,
     required this.errors,
     required this.hints,
@@ -76,7 +75,6 @@ class Score {
   });
 
   final String level;
-  final bool completed;
   final int seconds;
   final int errors;
   final int hints;
@@ -84,7 +82,6 @@ class Score {
 
   Map<String, Object?> toJson() => {
     'level': level,
-    'completed': completed,
     'seconds': seconds,
     'errors': errors,
     'hints': hints,
@@ -93,7 +90,6 @@ class Score {
 
   factory Score.fromJson(Map<String, Object?> json) => Score(
     level: json['level'] as String? ?? 'EASY',
-    completed: json['completed'] as bool? ?? false,
     seconds: json['seconds'] as int? ?? 0,
     errors: json['errors'] as int? ?? 0,
     hints: json['hints'] as int? ?? 0,
@@ -103,14 +99,10 @@ class Score {
   );
 }
 
-/// Completed games ranked by time, then abandoned ones newest first.
+/// Completed games ranked by playing time, best first.
 List<Score> rankedScores(Iterable<Score> scores) {
   final ranked = [...scores];
-  ranked.sort((a, b) {
-    if (a.completed != b.completed) return a.completed ? -1 : 1;
-    if (a.completed) return a.seconds.compareTo(b.seconds);
-    return b.finishedAt.compareTo(a.finishedAt);
-  });
+  ranked.sort((a, b) => a.seconds.compareTo(b.seconds));
   return ranked;
 }
 
@@ -126,6 +118,7 @@ class GameController extends ChangeNotifier {
 
   static const String stateKey = 'sudoku_app_state';
   static const String scoresKey = 'sudoku_scores';
+  static const String savedStateKey = 'sudoku_saved_game';
 
   final PuzzleGenerator generator;
 
@@ -134,6 +127,9 @@ class GameController extends ChangeNotifier {
   final Duration tickInterval;
 
   final List<Score> scores = <Score>[];
+
+  /// A game put aside with "save for later", if any.
+  String? _savedState;
 
   /// Seconds of actual play, counted only while a game is in progress and the
   /// app is in the foreground.
@@ -164,6 +160,11 @@ class GameController extends ChangeNotifier {
 
   ({int row, int col})? selected;
 
+  /// Cell filled by the last hint, and a counter so the same cell animates
+  /// again on every hint.
+  ({int row, int col})? hinted;
+  int hintPulse = 0;
+
   bool get hasGame => grid.any((row) => row.any((cell) => cell.value != 0));
 
   Future<void> restore() async {
@@ -171,22 +172,14 @@ class GameController extends ChangeNotifier {
     scores
       ..clear()
       ..addAll(_scoresFromJson(preferences.getString(scoresKey)));
+    _savedState = preferences.getString(savedStateKey);
     final saved = preferences.getString(stateKey);
     if (saved == null) {
       _askLevel();
       return;
     }
     try {
-      final state = jsonDecode(saved) as Map<String, Object?>;
-      grid = _boardFromJson(state['grid']);
-      solution = _boardFromJson(state['solvedGrid']);
-      original = _boardFromJson(state['originalGrid']);
-      errors = state['errors'] as int? ?? 0;
-      hints = state['hints'] as int? ?? 0;
-      level = Level.fromId(state['level'] as String?);
-      elapsedSeconds = state['elapsed'] as int? ?? 0;
-      selected = null;
-      completed = false;
+      _applyState(jsonDecode(saved) as Map<String, Object?>);
       // Nothing to resume when the saved puzzle is finished or empty.
       if (_isFilled() || !hasGame) {
         _askLevel();
@@ -197,6 +190,18 @@ class GameController extends ChangeNotifier {
     } catch (_) {
       _askLevel();
     }
+  }
+
+  void _applyState(Map<String, Object?> state) {
+    grid = _boardFromJson(state['grid']);
+    solution = _boardFromJson(state['solvedGrid']);
+    original = _boardFromJson(state['originalGrid']);
+    errors = state['errors'] as int? ?? 0;
+    hints = state['hints'] as int? ?? 0;
+    level = Level.fromId(state['level'] as String?);
+    elapsedSeconds = state['elapsed'] as int? ?? 0;
+    selected = null;
+    completed = false;
   }
 
   void _askLevel() {
@@ -211,7 +216,6 @@ class GameController extends ChangeNotifier {
   }
 
   Future<void> newGame(Level newLevel) async {
-    await _recordAbandoned();
     _stopClock();
     elapsedSeconds = 0;
     loading = true;
@@ -306,6 +310,8 @@ class GameController extends ChangeNotifier {
     if (grid[current.row][current.col].fixed) return;
     final value = solution[current.row][current.col].value;
     hints++;
+    hinted = current;
+    hintPulse++;
     place(current.row, current.col, value);
   }
 
@@ -378,7 +384,12 @@ class GameController extends ChangeNotifier {
     }
   }
 
-  bool get canHint => hasGame && !completed;
+  /// A hint fills the selected cell, so it needs one that can be edited.
+  bool get canHint {
+    final current = selected;
+    if (!hasGame || completed || current == null) return false;
+    return !grid[current.row][current.col].fixed;
+  }
 
   bool get clockRunning => _running;
 
@@ -423,22 +434,6 @@ class GameController extends ChangeNotifier {
     scores.add(
       Score(
         level: level.id,
-        completed: true,
-        seconds: elapsedSeconds,
-        errors: errors,
-        hints: hints,
-        finishedAt: DateTime.now(),
-      ),
-    );
-    await _saveScores();
-  }
-
-  Future<void> _recordAbandoned() async {
-    if (!hasGame || completed || elapsedSeconds == 0) return;
-    scores.add(
-      Score(
-        level: level.id,
-        completed: false,
         seconds: elapsedSeconds,
         errors: errors,
         hints: hints,
@@ -463,9 +458,11 @@ class GameController extends ChangeNotifier {
   static List<Score> _scoresFromJson(String? raw) {
     if (raw == null) return const <Score>[];
     try {
+      // Older versions stored abandoned games too; keep only completed ones.
       return [
         for (final entry in jsonDecode(raw) as List)
-          Score.fromJson(entry as Map<String, Object?>),
+          if ((entry as Map<String, Object?>)['completed'] != false)
+            Score.fromJson(entry),
       ];
     } catch (_) {
       return const <Score>[];
@@ -479,21 +476,64 @@ class GameController extends ChangeNotifier {
     super.dispose();
   }
 
+  Map<String, Object?> _stateJson() => {
+    'grid': _boardToJson(grid),
+    'solvedGrid': _boardToJson(solution),
+    'originalGrid': _boardToJson(original),
+    'errors': errors,
+    'hints': hints,
+    'elapsed': elapsedSeconds,
+    'level': level.id,
+  };
+
   Future<void> _save() async {
     final preferences = await SharedPreferences.getInstance();
-    await preferences.setString(
-      stateKey,
-      jsonEncode({
-        'grid': _boardToJson(grid),
-        'solvedGrid': _boardToJson(solution),
-        'originalGrid': _boardToJson(original),
-        'elapsedTime': 0,
-        'errors': errors,
-        'hints': hints,
-        'elapsed': elapsedSeconds,
-        'level': level.id,
-      }),
-    );
+    await preferences.setString(stateKey, jsonEncode(_stateJson()));
+  }
+
+  bool get hasSavedGame => _savedState != null;
+
+  bool get canSaveForLater => hasGame && !completed;
+
+  /// Puts the current game aside, leaving no game in progress.
+  Future<void> saveForLater() async {
+    if (!canSaveForLater) return;
+    _stopClock();
+    _savedState = jsonEncode(_stateJson());
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(savedStateKey, _savedState!);
+
+    grid = emptyBoard();
+    solution = emptyBoard();
+    original = emptyBoard();
+    selected = null;
+    completed = false;
+    errors = 0;
+    hints = 0;
+    elapsedSeconds = 0;
+    needsLevel = false;
+    notifyListeners();
+    await _save();
+  }
+
+  /// Brings the saved game back into play; the slot is then empty.
+  Future<void> resumeSaved() async {
+    final saved = _savedState;
+    if (saved == null) return;
+    try {
+      _applyState(jsonDecode(saved) as Map<String, Object?>);
+    } catch (_) {
+      _savedState = null;
+      _askLevel();
+      return;
+    }
+    _savedState = null;
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.remove(savedStateKey);
+    needsLevel = false;
+    notifyListeners();
+    await _save();
+    _startClock();
   }
 
   static List<List<Map<String, Object?>>> _boardToJson(Board board) => [

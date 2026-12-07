@@ -34,10 +34,15 @@ notes (pencil marks), hints, error counter, and the game is saved and restored
 on the next launch (`shared_preferences`).
 
 - Theme: system, light or dark, chosen in the app bar and remembered.
-- Confetti and a congratulations dialog when a puzzle is completed; the hint
-  button is disabled after that.
-- Leaderboard: every finished game is recorded with its result (completed or
-  abandoned), level, errors, hints and the playing time. Time is counted only
+- Hints: select a cell, then press `?` to fill it with the solution value; the
+  button is disabled when no editable cell is selected or the game is over, and
+  every hint raises the hint counter.
+- Confetti and a congratulations dialog when a puzzle is completed.
+- Save for later (`bookmark` button): puts the game aside and leaves the app
+  ready for a new one; the level chooser then offers to resume it, also after a
+  restart.
+- Leaderboard: every completed game is recorded with level, errors, hints and
+  the playing time. Abandoned games are not recorded. Time is counted only
   while a game is in progress and the app is in the foreground, so locking the
   tablet or switching app does not inflate it.
 

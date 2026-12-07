@@ -16,6 +16,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newGame => 'New game';
 
   @override
+  String get saveForLater => 'Save for later';
+
+  @override
+  String get resumeSaved => 'Resume saved game';
+
+  @override
   String get difficulty => 'Difficulty';
 
   @override
@@ -86,10 +92,4 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get leaderboardEmpty => 'No games played yet';
-
-  @override
-  String get completed => 'Completed';
-
-  @override
-  String get abandoned => 'Abandoned';
 }

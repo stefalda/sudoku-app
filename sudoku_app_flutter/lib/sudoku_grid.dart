@@ -107,26 +107,41 @@ class _CellTile extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final size = constraints.maxWidth;
-              if (cell.value == 0 && cell.notes.isNotEmpty) {
-                return _Notes(
-                  notes: cell.notes,
-                  fontSize: size * 0.22,
-                  color: colors.onSurfaceVariant,
-                );
+              final content = cell.value == 0 && cell.notes.isNotEmpty
+                  ? _Notes(
+                      notes: cell.notes,
+                      fontSize: size * 0.22,
+                      color: colors.onSurfaceVariant,
+                    )
+                  : Center(
+                      child: Text(
+                        cell.value == 0 ? '' : '${cell.value}',
+                        style: TextStyle(
+                          fontSize: size * 0.5,
+                          fontWeight: cell.fixed
+                              ? FontWeight.w400
+                              : FontWeight.bold,
+                          color: cell.invalid
+                              ? colors.error
+                              : cell.fixed
+                              ? colors.onSurface
+                              : colors.primary,
+                        ),
+                      ),
+                    );
+              // Pop the value that a hint just placed.
+              final hinted = game.hinted;
+              if (hinted == null || hinted.row != row || hinted.col != col) {
+                return content;
               }
-              return Center(
-                child: Text(
-                  cell.value == 0 ? '' : '${cell.value}',
-                  style: TextStyle(
-                    fontSize: size * 0.5,
-                    fontWeight: cell.fixed ? FontWeight.w400 : FontWeight.bold,
-                    color: cell.invalid
-                        ? colors.error
-                        : cell.fixed
-                        ? colors.onSurface
-                        : colors.primary,
-                  ),
-                ),
+              return TweenAnimationBuilder<double>(
+                key: ValueKey('hint-anim-$row-$col-${game.hintPulse}'),
+                tween: Tween<double>(begin: 1.6, end: 1),
+                duration: const Duration(milliseconds: 450),
+                curve: Curves.easeOutBack,
+                builder: (context, scale, child) =>
+                    Transform.scale(scale: scale, child: child),
+                child: content,
               );
             },
           ),

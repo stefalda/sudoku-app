@@ -196,6 +196,7 @@ void main() {
     await pumpApp(tester);
 
     await tester.tap(find.byKey(const ValueKey('cell-0-0')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('hint')));
     await tester.pump();
 
@@ -207,6 +208,45 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Hints: 1'), findsOneWidget);
+  });
+
+  testWidgets('a hint animates the cell it fills', (tester) async {
+    await pumpApp(tester);
+
+    expect(find.byKey(const ValueKey('hint-anim-0-0-0')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('cell-0-0')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('hint')));
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('hint-anim-0-0-1')), findsOneWidget);
+
+    double scale() => tester
+        .widget<Transform>(
+          find.descendant(
+            of: find.byKey(const ValueKey('hint-anim-0-0-1')),
+            matching: find.byType(Transform),
+          ),
+        )
+        .transform
+        .getMaxScaleOnAxis();
+
+    // Starts big and settles to its natural size.
+    expect(scale(), greaterThan(1.4));
+    await tester.pump(const Duration(milliseconds: 225));
+    final mid = scale();
+    // easeOutBack overshoots a bit past the final size.
+    expect(mid, inExclusiveRange(0.9, 1.4));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(scale(), closeTo(1.0, 0.001));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('cell-0-0')),
+        matching: find.text('1'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('reset restores the original puzzle', (tester) async {
@@ -281,6 +321,75 @@ void main() {
     expect(confetti.confettiController.state, ConfettiControllerState.playing);
   });
 
+  testWidgets('save for later puts the game aside and can resume it', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('cell-0-0')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pad-1')));
+    await tester.pump();
+
+    await tester.tap(find.byKey(const ValueKey('save-for-later')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('resume-empty')), findsOneWidget);
+    expect(find.byKey(const ValueKey('new-game-empty')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('resume-empty')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Difficulty: Easy'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('cell-0-0')),
+        matching: find.text('1'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the level dialog offers the saved game after a restart', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('cell-0-0')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pad-1')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('save-for-later')));
+    await tester.pumpAndSettle();
+
+    // Restart: unmount everything, then a fresh app with no game in progress
+    // but a saved one.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(
+      SudokuApp(
+        key: UniqueKey(),
+        controller: GameController(
+          generator: generatorFrom(puzzle),
+          autoTick: false,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Choose a level'), findsOneWidget);
+    expect(find.byKey(const ValueKey('resume-saved')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('resume-saved')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Difficulty: Easy'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('cell-0-0')),
+        matching: find.text('1'),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('a completed game shows up in the leaderboard', (tester) async {
     await pumpApp(tester, generator: generatorFrom(almostDone));
 
@@ -294,7 +403,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('leaderboard')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Easy — Completed'), findsOneWidget);
+    expect(find.text('Easy'), findsOneWidget);
     expect(find.textContaining('Errors: 0'), findsOneWidget);
   });
 

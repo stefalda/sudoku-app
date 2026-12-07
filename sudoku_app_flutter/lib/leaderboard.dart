@@ -15,7 +15,7 @@ import 'game.dart';
 import 'generator.dart';
 import 'l10n/app_localizations.dart';
 
-/// History of finished games: completed ones ranked by time, then abandoned.
+/// History of the games completed, ranked by playing time.
 class LeaderboardScreen extends StatelessWidget {
   const LeaderboardScreen({super.key, required this.scores});
 
@@ -41,13 +41,8 @@ class LeaderboardScreen extends StatelessWidget {
               itemBuilder: (context, index) {
                 final score = ranked[index];
                 return ListTile(
-                  leading: Icon(
-                    score.completed ? Icons.emoji_events : Icons.flag_outlined,
-                  ),
-                  title: Text(
-                    '${levelName(l10n, Level.fromId(score.level))} — '
-                    '${score.completed ? l10n.completed : l10n.abandoned}',
-                  ),
+                  leading: const Icon(Icons.emoji_events),
+                  title: Text(levelName(l10n, Level.fromId(score.level))),
                   subtitle: Text(
                     '${formatDuration(score.seconds)} · '
                     '${l10n.errors}: ${score.errors} · '

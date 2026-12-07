@@ -186,12 +186,19 @@ class _GameScreenState extends State<GameScreen> {
   Future<void> _chooseLevel() async {
     if (_levelDialogOpen) return;
     _levelDialogOpen = true;
-    final level = await showLevelDialog(context);
+    final choice = await showLevelDialog(
+      context,
+      canResume: widget.game.hasSavedGame,
+    );
     _levelDialogOpen = false;
-    if (level != null) {
-      await widget.game.newGame(level);
-    } else {
+    if (choice == null) {
       widget.game.skipLevelPrompt();
+      return;
+    }
+    if (choice.resume) {
+      await widget.game.resumeSaved();
+    } else {
+      await widget.game.newGame(choice.level!);
     }
   }
 
@@ -260,6 +267,10 @@ class _GameScreenState extends State<GameScreen> {
     await widget.onThemeSelected(choice);
   }
 
+  Future<void> _resumeSaved() async {
+    await widget.game.resumeSaved();
+  }
+
   void _openLeaderboard() {
     Navigator.push(
       context,
@@ -300,6 +311,12 @@ class _GameScreenState extends State<GameScreen> {
               icon: const Icon(Icons.emoji_events_outlined),
             ),
             IconButton(
+              key: const ValueKey('save-for-later'),
+              tooltip: l10n.saveForLater,
+              onPressed: game.canSaveForLater ? game.saveForLater : null,
+              icon: const Icon(Icons.bookmark_add_outlined),
+            ),
+            IconButton(
               tooltip: l10n.resetGame,
               onPressed: game.reset,
               icon: const Icon(Icons.replay),
@@ -321,7 +338,10 @@ class _GameScreenState extends State<GameScreen> {
                   child: game.loading
                       ? const Center(child: CircularProgressIndicator())
                       : !game.hasGame
-                      ? _NoGame(onNewGame: _chooseLevel)
+                      ? _NoGame(
+                          onNewGame: _chooseLevel,
+                          onResume: game.hasSavedGame ? _resumeSaved : null,
+                        )
                       : Column(
                           children: [
                             Expanded(
@@ -378,9 +398,10 @@ class _GameScreenState extends State<GameScreen> {
 /// Shown when no game is running: prompts for a level instead of an inert
 /// empty board.
 class _NoGame extends StatelessWidget {
-  const _NoGame({required this.onNewGame});
+  const _NoGame({required this.onNewGame, this.onResume});
 
   final VoidCallback onNewGame;
+  final Future<void> Function()? onResume;
 
   @override
   Widget build(BuildContext context) {
@@ -392,6 +413,15 @@ class _NoGame extends StatelessWidget {
         children: [
           Icon(Icons.grid_on, size: 96, color: colors.outline),
           const SizedBox(height: 24),
+          if (onResume != null) ...[
+            FilledButton.icon(
+              key: const ValueKey('resume-empty'),
+              onPressed: onResume,
+              icon: const Icon(Icons.bookmark_added_outlined),
+              label: Text(l10n.resumeSaved),
+            ),
+            const SizedBox(height: 8),
+          ],
           FilledButton.icon(
             key: const ValueKey('new-game-empty'),
             onPressed: onNewGame,

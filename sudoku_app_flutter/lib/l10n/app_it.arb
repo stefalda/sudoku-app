@@ -2,6 +2,8 @@
   "@@locale": "it",
   "resetGame": "Ricomincia il gioco",
   "newGame": "Nuova partita",
+  "saveForLater": "Salva per dopo",
+  "resumeSaved": "Riprendi partita salvata",
   "difficulty": "Difficoltà",
   "errors": "Errori",
   "delete": "Cancella",
@@ -25,7 +27,5 @@
   "themeLight": "Chiaro",
   "themeDark": "Scuro",
   "leaderboard": "Classifica",
-  "leaderboardEmpty": "Nessuna partita giocata",
-  "completed": "Completata",
-  "abandoned": "Abbandonata"
+  "leaderboardEmpty": "Nessuna partita giocata"
 }

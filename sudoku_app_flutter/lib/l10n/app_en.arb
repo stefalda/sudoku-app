@@ -2,6 +2,8 @@
   "@@locale": "en",
   "resetGame": "Reset game",
   "newGame": "New game",
+  "saveForLater": "Save for later",
+  "resumeSaved": "Resume saved game",
   "difficulty": "Difficulty",
   "errors": "Errors",
   "delete": "Delete",
@@ -25,7 +27,5 @@
   "themeLight": "Light",
   "themeDark": "Dark",
   "leaderboard": "Leaderboard",
-  "leaderboardEmpty": "No games played yet",
-  "completed": "Completed",
-  "abandoned": "Abandoned"
+  "leaderboardEmpty": "No games played yet"
 }
