@@ -63,10 +63,34 @@ Future<List<int>?> recognisePuzzle(String imagePath) async {
 
 /// Arranges single digit tokens in a 9x9 grid.
 ///
-/// The digits of a column share roughly the same x, so both axes are clustered
-/// into nine groups with a 1D k-means; each token lands in the cell of its row
-/// and column cluster.
+/// Photos are rarely straight: the tokens are rotated by a set of candidate
+/// angles and the grid that keeps the most digits wins, so a tilted photo is
+/// deskewed without warping the image. Tokens that fall outside the lattice are
+/// dropped; two different digits in the same cell reject the whole candidate.
 List<int>? gridFromTokens(List<OcrToken> tokens) {
+  final digits = _digitsFromTokens(tokens);
+  if (digits.length < 17) return null;
+  final fit = bestFitFor(tokens);
+  if (fit == null || fit.placed < 17 || fit.cost > _maxCost) return null;
+  return fit.grid;
+}
+
+/// Digits far from their cell centres mean a skewed or perspective photo: do
+/// not guess a grid that is probably shifted by a row or a column.
+const double _maxCost = 0.2;
+
+/// The best lattice found, without the acceptance checks. For tests and for
+/// tuning the thresholds against real photos.
+@visibleForTesting
+({List<int> grid, int placed, double cost, double tilt})? bestFitFor(
+  List<OcrToken> tokens,
+) {
+  final digits = _digitsFromTokens(tokens);
+  if (digits.length < 17) return null;
+  return _bestFit(digits);
+}
+
+List<(int, Offset)> _digitsFromTokens(List<OcrToken> tokens) {
   final digits = <(int, Offset)>[];
   for (final token in tokens) {
     final text = token.text.replaceAll(RegExp(r'\s+'), '');
@@ -87,24 +111,89 @@ List<int>? gridFromTokens(List<OcrToken> tokens) {
       ));
     }
   }
-  if (digits.length < 17) return null;
+  return digits;
+}
 
+({List<int> grid, int placed, double cost, double tilt})? _bestFit(
+  List<(int, Offset)> digits,
+) {
+  // A wrong angle can pack more digits into a skewed lattice, so the winner is
+  // the tightest lattice that still places most of them, not the fullest one.
+  final minimum = math.max(17, digits.length ~/ 2);
+  ({List<int> grid, int placed, double cost, double tilt})? best;
+  for (final tilt in _tiltCandidates) {
+    final fit = _fitGrid(_rotate(digits, tilt));
+    if (fit == null || fit.placed < minimum) continue;
+    final better = best == null || fit.cost < best.cost;
+    if (better) {
+      best = (grid: fit.grid, placed: fit.placed, cost: fit.cost, tilt: tilt);
+    }
+  }
+  return best;
+}
+
+const double _maxTiltDegrees = 20;
+
+/// 0, ±1.5, ±3, ... degrees: small tilts first, so ties stay upright.
+final List<double> _tiltCandidates = [
+  0,
+  for (double tilt = 1.5; tilt <= _maxTiltDegrees; tilt += 1.5) ...[
+    tilt,
+    -tilt,
+  ],
+];
+
+List<(int, Offset)> _rotate(List<(int, Offset)> digits, double degrees) {
+  if (degrees == 0) return digits;
+  final radians = degrees * math.pi / 180;
+  final cos = math.cos(radians);
+  final sin = math.sin(radians);
+  return [
+    for (final (value, center) in digits)
+      (
+        value,
+        Offset(
+          center.dx * cos - center.dy * sin,
+          center.dx * sin + center.dy * cos,
+        ),
+      ),
+  ];
+}
+
+/// A candidate grid plus how well the digits sit in their cells.
+class _GridFit {
+  _GridFit(this.grid, this.placed, this.cost);
+
+  final List<int> grid;
+  final int placed;
+
+  /// Mean distance from a digit to its cell centre, in cell widths.
+  final double cost;
+}
+
+_GridFit? _fitGrid(List<(int, Offset)> digits) {
   final columns = _AxisClusters.fit([for (final d in digits) d.$2.dx]);
   final rows = _AxisClusters.fit([for (final d in digits) d.$2.dy]);
   if (columns == null || rows == null) return null;
 
   final grid = List<int>.filled(81, 0);
   final filled = List<bool>.filled(81, false);
+  var cost = 0.0;
   for (final (value, center) in digits) {
     final row = rows.indexFor(center.dy);
     final column = columns.indexFor(center.dx);
-    if (row == null || column == null) return null;
+    if (row == null || column == null) continue;
     final index = row * 9 + column;
+    // Two different digits in one cell mean the lattice is wrong.
     if (filled[index] && grid[index] != value) return null;
     grid[index] = value;
     filled[index] = true;
+    cost +=
+        rows.distanceTo(center.dy, row) + columns.distanceTo(center.dx, column);
   }
-  return grid;
+  final placed = filled.where((value) => value).length;
+  if (placed < 17) return null;
+  return _GridFit(grid, placed, cost / placed);
 }
 
 /// Nine evenly spaced centres, refined by k-means.
@@ -142,6 +231,10 @@ class _AxisClusters {
     if ((value - _centers[nearest]).abs() > _spacing * 0.5) return null;
     return nearest;
   }
+
+  /// Distance to a given centre, in cell widths.
+  double distanceTo(double value, int index) =>
+      (value - _centers[index]).abs() / _spacing;
 
   static int _nearest(List<double> centers, double value) {
     var best = 0;

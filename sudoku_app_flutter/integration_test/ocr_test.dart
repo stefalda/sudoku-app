@@ -5,27 +5,30 @@ import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart
 import 'package:integration_test/integration_test.dart';
 import 'package:sudoku_app/ocr.dart';
 
-/// Run on a device after pushing photos to /sdcard/Pictures/sudoku:
+/// Runs ML Kit on the photos pushed to the app's external files dir:
+///   `adb push examples/*.jpg
+///     /sdcard/Android/data/com.sfalda.sudoku/files/examples/`
 ///   `flutter test integration_test/ocr_test.dart -d <device>`
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('reads the example photos', (tester) async {
+    final recogniser = TextRecognizer(script: TextRecognitionScript.latin);
     final dir = Directory(
       '/storage/emulated/0/Android/data/com.sfalda.sudoku/files/examples',
     );
-    if (!dir.existsSync()) {
-      // Push photos there before running, e.g.:
-      //   adb push examples/*.jpg \
-      //     /sdcard/Android/data/com.sfalda.sudoku/files/examples/
-      return;
-    }
     final names = [
-      for (final file in dir.listSync().whereType<File>())
+      for (final file
+          in dir.existsSync() ? dir.listSync().whereType<File>() : <File>[])
         if (file.path.toLowerCase().endsWith('.jpg'))
           file.uri.pathSegments.last,
     ];
-    final recogniser = TextRecognizer(script: TextRecognitionScript.latin);
+    if (names.isEmpty) {
+      // Nothing to tune: push photos there, e.g.
+      //   adb push examples/*.jpg
+      //     /sdcard/Android/data/com.sfalda.sudoku/files/examples/
+      return;
+    }
     for (final name in names) {
       final file = File('${dir.path}/$name');
       final result = await recogniser.processImage(
@@ -66,6 +69,12 @@ void main() {
         'y=[${ys.isEmpty ? '-' : ys.first.toStringAsFixed(0)}..'
         '${ys.isEmpty ? '-' : ys.last.toStringAsFixed(0)}] '
         'grid=${grid == null ? 'null' : grid.where((v) => v > 0).length}',
+      );
+      // ignore: avoid_print
+      print(
+        'TOKENS $name: ${[for (final t in tokens) '${t.text.trim()}|${t.center.dx.toStringAsFixed(0)},'
+              '${t.center.dy.toStringAsFixed(0)}|'
+              '${t.box!.width.toStringAsFixed(0)}']}',
       );
       if (grid != null) {
         // ignore: avoid_print
