@@ -8,7 +8,6 @@
   "editMode": "Modalità modifica on/off",
   "hints": "Suggerimenti",
   "hintsTitle": "Inserisci il valore corretto nella casella selezionata",
-  "toggleTheme": "Cambia tema scuro",
   "language": "Lingua",
   "languageSystem": "Sistema",
   "levelEasy": "Facile",
@@ -20,5 +19,13 @@
   "sudokuCompleted": "Hai completato il sudoku",
   "newGameTitle": "Scegli un livello",
   "cancel": "Annulla",
-  "ok": "OK"
+  "ok": "OK",
+  "theme": "Tema",
+  "themeSystem": "Sistema",
+  "themeLight": "Chiaro",
+  "themeDark": "Scuro",
+  "leaderboard": "Classifica",
+  "leaderboardEmpty": "Nessuna partita giocata",
+  "completed": "Completata",
+  "abandoned": "Abbandonata"
 }

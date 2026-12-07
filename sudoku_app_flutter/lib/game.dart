@@ -11,7 +11,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'generator.dart';
@@ -64,13 +64,84 @@ Board copyBoard(Board board) => List.generate(
   (row) => List.generate(9, (col) => board[row][col].copy()),
 );
 
+/// One finished game: completed, or abandoned by starting a new one.
+class Score {
+  Score({
+    required this.level,
+    required this.completed,
+    required this.seconds,
+    required this.errors,
+    required this.hints,
+    required this.finishedAt,
+  });
+
+  final String level;
+  final bool completed;
+  final int seconds;
+  final int errors;
+  final int hints;
+  final DateTime finishedAt;
+
+  Map<String, Object?> toJson() => {
+    'level': level,
+    'completed': completed,
+    'seconds': seconds,
+    'errors': errors,
+    'hints': hints,
+    'finishedAt': finishedAt.toIso8601String(),
+  };
+
+  factory Score.fromJson(Map<String, Object?> json) => Score(
+    level: json['level'] as String? ?? 'EASY',
+    completed: json['completed'] as bool? ?? false,
+    seconds: json['seconds'] as int? ?? 0,
+    errors: json['errors'] as int? ?? 0,
+    hints: json['hints'] as int? ?? 0,
+    finishedAt:
+        DateTime.tryParse(json['finishedAt'] as String? ?? '') ??
+        DateTime.now(),
+  );
+}
+
+/// Completed games ranked by time, then abandoned ones newest first.
+List<Score> rankedScores(Iterable<Score> scores) {
+  final ranked = [...scores];
+  ranked.sort((a, b) {
+    if (a.completed != b.completed) return a.completed ? -1 : 1;
+    if (a.completed) return a.seconds.compareTo(b.seconds);
+    return b.finishedAt.compareTo(a.finishedAt);
+  });
+  return ranked;
+}
+
 /// Game state and rules, ported from the Angular SudokuService.
 class GameController extends ChangeNotifier {
-  GameController({this.generator = generatePuzzle});
+  GameController({
+    this.generator = generatePuzzle,
+    this.autoTick = true,
+    this.tickInterval = const Duration(seconds: 1),
+  }) {
+    _lifecycle = AppLifecycleListener(onStateChange: onLifecycleChanged);
+  }
 
   static const String stateKey = 'sudoku_app_state';
+  static const String scoresKey = 'sudoku_scores';
 
   final PuzzleGenerator generator;
+
+  /// Widget tests disable the periodic timer and drive [tick] themselves.
+  final bool autoTick;
+  final Duration tickInterval;
+
+  final List<Score> scores = <Score>[];
+
+  /// Seconds of actual play, counted only while a game is in progress and the
+  /// app is in the foreground.
+  int elapsedSeconds = 0;
+
+  bool _running = false;
+  Timer? _timer;
+  AppLifecycleListener? _lifecycle;
 
   Board grid = emptyBoard();
   Board solution = emptyBoard();
@@ -97,6 +168,9 @@ class GameController extends ChangeNotifier {
 
   Future<void> restore() async {
     final preferences = await SharedPreferences.getInstance();
+    scores
+      ..clear()
+      ..addAll(_scoresFromJson(preferences.getString(scoresKey)));
     final saved = preferences.getString(stateKey);
     if (saved == null) {
       _askLevel();
@@ -110,6 +184,7 @@ class GameController extends ChangeNotifier {
       errors = state['errors'] as int? ?? 0;
       hints = state['hints'] as int? ?? 0;
       level = Level.fromId(state['level'] as String?);
+      elapsedSeconds = state['elapsed'] as int? ?? 0;
       selected = null;
       completed = false;
       // Nothing to resume when the saved puzzle is finished or empty.
@@ -117,6 +192,7 @@ class GameController extends ChangeNotifier {
         _askLevel();
       } else {
         notifyListeners();
+        _startClock();
       }
     } catch (_) {
       _askLevel();
@@ -135,6 +211,9 @@ class GameController extends ChangeNotifier {
   }
 
   Future<void> newGame(Level newLevel) async {
+    await _recordAbandoned();
+    _stopClock();
+    elapsedSeconds = 0;
     loading = true;
     needsLevel = false;
     level = newLevel;
@@ -152,6 +231,7 @@ class GameController extends ChangeNotifier {
     loading = false;
     notifyListeners();
     await _save();
+    _startClock();
   }
 
   void reset() {
@@ -162,6 +242,7 @@ class GameController extends ChangeNotifier {
     completed = false;
     notifyListeners();
     unawaited(_save());
+    _startClock();
   }
 
   void select(int row, int col) {
@@ -196,6 +277,8 @@ class GameController extends ChangeNotifier {
         if (!completed && _isFilled()) {
           completed = true;
           completedCount++;
+          _stopClock();
+          unawaited(_finishScore());
         }
       }
     }
@@ -295,6 +378,107 @@ class GameController extends ChangeNotifier {
     }
   }
 
+  bool get canHint => hasGame && !completed;
+
+  bool get clockRunning => _running;
+
+  /// Counts one second of play. Public so tests can drive it without timers.
+  void tick() {
+    if (!_running) return;
+    if (!hasGame || completed) {
+      _stopClock();
+      return;
+    }
+    elapsedSeconds++;
+    if (elapsedSeconds % 10 == 0) unawaited(_save());
+  }
+
+  void _startClock() {
+    if (_running || !hasGame || completed) return;
+    _running = true;
+    if (autoTick) {
+      _timer?.cancel();
+      _timer = Timer.periodic(tickInterval, (_) => tick());
+    }
+  }
+
+  void _stopClock() {
+    _running = false;
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  /// Stops counting time when the app leaves the foreground, so the recorded
+  /// duration is playing time, not wall clock time.
+  void onLifecycleChanged(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _startClock();
+      return;
+    }
+    _stopClock();
+    if (hasGame && !completed) unawaited(_save());
+  }
+
+  Future<void> _finishScore() async {
+    scores.add(
+      Score(
+        level: level.id,
+        completed: true,
+        seconds: elapsedSeconds,
+        errors: errors,
+        hints: hints,
+        finishedAt: DateTime.now(),
+      ),
+    );
+    await _saveScores();
+  }
+
+  Future<void> _recordAbandoned() async {
+    if (!hasGame || completed || elapsedSeconds == 0) return;
+    scores.add(
+      Score(
+        level: level.id,
+        completed: false,
+        seconds: elapsedSeconds,
+        errors: errors,
+        hints: hints,
+        finishedAt: DateTime.now(),
+      ),
+    );
+    await _saveScores();
+  }
+
+  Future<void> _saveScores() async {
+    final preferences = await SharedPreferences.getInstance();
+    // Keep the history bounded.
+    final recent = scores.length > 100
+        ? scores.sublist(scores.length - 100)
+        : scores;
+    await preferences.setString(
+      scoresKey,
+      jsonEncode([for (final score in recent) score.toJson()]),
+    );
+  }
+
+  static List<Score> _scoresFromJson(String? raw) {
+    if (raw == null) return const <Score>[];
+    try {
+      return [
+        for (final entry in jsonDecode(raw) as List)
+          Score.fromJson(entry as Map<String, Object?>),
+      ];
+    } catch (_) {
+      return const <Score>[];
+    }
+  }
+
+  @override
+  void dispose() {
+    _stopClock();
+    _lifecycle?.dispose();
+    super.dispose();
+  }
+
   Future<void> _save() async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString(
@@ -306,6 +490,7 @@ class GameController extends ChangeNotifier {
         'elapsedTime': 0,
         'errors': errors,
         'hints': hints,
+        'elapsed': elapsedSeconds,
         'level': level.id,
       }),
     );

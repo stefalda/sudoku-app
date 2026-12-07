@@ -34,9 +34,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hintsTitle => 'Insert the right value in the selected cell';
 
   @override
-  String get toggleTheme => 'Toggle dark mode';
-
-  @override
   String get language => 'Language';
 
   @override
@@ -71,4 +68,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ok => 'OK';
+
+  @override
+  String get theme => 'Theme';
+
+  @override
+  String get themeSystem => 'System';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get leaderboard => 'Leaderboard';
+
+  @override
+  String get leaderboardEmpty => 'No games played yet';
+
+  @override
+  String get completed => 'Completed';
+
+  @override
+  String get abandoned => 'Abandoned';
 }

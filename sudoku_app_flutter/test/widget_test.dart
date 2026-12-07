@@ -8,11 +8,14 @@
  * (at your option) any later version.
  */
 
+import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sudoku_app/game.dart';
 import 'package:sudoku_app/generator.dart';
+import 'package:sudoku_app/leaderboard.dart';
+import 'package:sudoku_app/l10n/app_localizations.dart';
 import 'package:sudoku_app/main.dart';
 
 const String puzzle =
@@ -32,7 +35,10 @@ PuzzleGenerator generatorFrom(String puzzleBoard) =>
 /// Creates a controller with a running game already saved, so the level
 /// chooser stays closed on start.
 Future<GameController> savedGame({PuzzleGenerator? generator}) async {
-  final game = GameController(generator: generator ?? generatorFrom(puzzle));
+  final game = GameController(
+    generator: generator ?? generatorFrom(puzzle),
+    autoTick: false,
+  );
   await game.newGame(Level.easy);
   return game;
 }
@@ -59,7 +65,12 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      SudokuApp(controller: GameController(generator: generatorFrom(puzzle))),
+      SudokuApp(
+        controller: GameController(
+          generator: generatorFrom(puzzle),
+          autoTick: false,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -79,7 +90,12 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      SudokuApp(controller: GameController(generator: generatorFrom(puzzle))),
+      SudokuApp(
+        controller: GameController(
+          generator: generatorFrom(puzzle),
+          autoTick: false,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -224,16 +240,75 @@ void main() {
     expect(find.text('Difficulty: Expert'), findsOneWidget);
   });
 
-  testWidgets('theme toggle switches to dark and is saved', (tester) async {
+  testWidgets('the theme can follow the system, or be forced', (tester) async {
     await pumpApp(tester);
+    final preferences = await SharedPreferences.getInstance();
 
+    // Default: follow the system (light in tests).
     expect(find.byIcon(Icons.dark_mode), findsOneWidget);
+
     await tester.tap(find.byKey(const ValueKey('theme')));
+    await tester.pumpAndSettle();
+    expect(find.text('Theme'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('theme-dark')));
     await tester.pumpAndSettle();
 
     expect(find.byIcon(Icons.light_mode), findsOneWidget);
-    final preferences = await SharedPreferences.getInstance();
     expect(preferences.getString('theme'), 'dark');
+
+    await tester.tap(find.byKey(const ValueKey('theme')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('theme-system')));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.dark_mode), findsOneWidget);
+    expect(preferences.getString('theme'), 'system');
+  });
+
+  testWidgets('hint is disabled and confetti plays once completed', (
+    tester,
+  ) async {
+    await pumpApp(tester, generator: generatorFrom(almostDone));
+
+    await tester.tap(find.byKey(const ValueKey('cell-8-8')));
+    await tester.tap(find.byKey(const ValueKey('pad-9')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final hint = tester.widget<IconButton>(find.byKey(const ValueKey('hint')));
+    expect(hint.onPressed, isNull);
+    final confetti = tester.widget<ConfettiWidget>(find.byType(ConfettiWidget));
+    expect(confetti.confettiController.state, ConfettiControllerState.playing);
+  });
+
+  testWidgets('a completed game shows up in the leaderboard', (tester) async {
+    await pumpApp(tester, generator: generatorFrom(almostDone));
+
+    await tester.tap(find.byKey(const ValueKey('cell-8-8')));
+    await tester.tap(find.byKey(const ValueKey('pad-9')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('leaderboard')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Easy — Completed'), findsOneWidget);
+    expect(find.textContaining('Errors: 0'), findsOneWidget);
+  });
+
+  testWidgets('an empty leaderboard says so', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: const LeaderboardScreen(scores: []),
+      ),
+    );
+
+    expect(find.text('No games played yet'), findsOneWidget);
   });
 
   testWidgets('completing the puzzle shows the congratulations dialog', (
@@ -244,8 +319,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('cell-8-8')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('pad-9')));
-    await tester.pumpAndSettle();
+    // No pumpAndSettle here: the confetti keeps the ticker busy.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('Congratulations!'), findsOneWidget);
+
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
   });
 }

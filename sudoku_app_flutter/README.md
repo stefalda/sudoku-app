@@ -30,9 +30,16 @@ run also proves the QQWing integration.
 ## Features
 
 Same as the Angular app: level chooser (Easy, Medium, Hard, Very Hard, Expert),
-notes (pencil marks), hints, error counter, dark/light theme, and the game is
-saved and restored on the next launch (`shared_preferences`, same keys and JSON
-as the web app).
+notes (pencil marks), hints, error counter, and the game is saved and restored
+on the next launch (`shared_preferences`).
+
+- Theme: system, light or dark, chosen in the app bar and remembered.
+- Confetti and a congratulations dialog when a puzzle is completed; the hint
+  button is disabled after that.
+- Leaderboard: every finished game is recorded with its result (completed or
+  abandoned), level, errors, hints and the playing time. Time is counted only
+  while a game is in progress and the app is in the foreground, so locking the
+  tablet or switching app does not inflate it.
 
 Levels map on the QQWing difficulties the same way the web service does:
 Easy→simple, Medium→easy, Hard→intermediate, Very Hard→expert, Expert→expert.

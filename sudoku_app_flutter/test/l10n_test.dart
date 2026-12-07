@@ -29,7 +29,10 @@ PuzzleGenerator generatorFrom(String puzzleBoard) =>
 
 /// A controller with a running, already saved game: no level dialog on start.
 Future<GameController> savedGame() async {
-  final game = GameController(generator: generatorFrom(puzzle));
+  final game = GameController(
+    generator: generatorFrom(puzzle),
+    autoTick: false,
+  );
   await game.newGame(Level.easy);
   return game;
 }
@@ -62,7 +65,12 @@ void main() {
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
 
     await tester.pumpWidget(
-      SudokuApp(controller: GameController(generator: generatorFrom(puzzle))),
+      SudokuApp(
+        controller: GameController(
+          generator: generatorFrom(puzzle),
+          autoTick: false,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -74,7 +82,12 @@ void main() {
     SharedPreferences.setMockInitialValues({LocaleController.localeKey: 'it'});
 
     await tester.pumpWidget(
-      SudokuApp(controller: GameController(generator: generatorFrom(puzzle))),
+      SudokuApp(
+        controller: GameController(
+          generator: generatorFrom(puzzle),
+          autoTick: false,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 

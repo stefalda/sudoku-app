@@ -8,14 +8,14 @@
  * (at your option) any later version.
  */
 
-import 'dart:ui';
-
+import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'controls.dart';
 import 'game.dart';
 import 'l10n/app_localizations.dart';
+import 'leaderboard.dart';
 import 'sudoku_grid.dart';
 
 void main() => runApp(const SudokuApp());
@@ -71,23 +71,23 @@ class _SudokuAppState extends State<SudokuApp> {
     final saved = preferences.getString(themeKey);
     if (!mounted || saved == null) return;
     setState(() {
-      themeMode = saved == 'dark' ? ThemeMode.dark : ThemeMode.light;
+      themeMode = ThemeMode.values.firstWhere(
+        (mode) => mode.name == saved,
+        orElse: () => ThemeMode.system,
+      );
     });
   }
 
-  bool get _isDark =>
-      themeMode == ThemeMode.dark ||
-      (themeMode == ThemeMode.system &&
-          PlatformDispatcher.instance.platformBrightness == Brightness.dark);
-
-  Future<void> _toggleTheme() async {
-    final next = _isDark ? ThemeMode.light : ThemeMode.dark;
-    setState(() => themeMode = next);
+  Future<void> _setTheme(ThemeMode mode) async {
+    setState(() => themeMode = mode);
     final preferences = await SharedPreferences.getInstance();
-    await preferences.setString(
-      themeKey,
-      next == ThemeMode.dark ? 'dark' : 'light',
-    );
+    await preferences.setString(themeKey, mode.name);
+  }
+
+  @override
+  void dispose() {
+    game.dispose();
+    super.dispose();
   }
 
   @override
@@ -106,7 +106,8 @@ class _SudokuAppState extends State<SudokuApp> {
         home: GameScreen(
           game: game,
           locale: locale,
-          onToggleTheme: _toggleTheme,
+          themeMode: themeMode,
+          onThemeSelected: _setTheme,
         ),
       ),
     );
@@ -125,12 +126,14 @@ class GameScreen extends StatefulWidget {
     super.key,
     required this.game,
     required this.locale,
-    required this.onToggleTheme,
+    required this.themeMode,
+    required this.onThemeSelected,
   });
 
   final GameController game;
   final LocaleController locale;
-  final VoidCallback onToggleTheme;
+  final ThemeMode themeMode;
+  final Future<void> Function(ThemeMode) onThemeSelected;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -139,6 +142,9 @@ class GameScreen extends StatefulWidget {
 class _GameScreenState extends State<GameScreen> {
   late int _handledCompletions = widget.game.completedCount;
   bool _levelDialogOpen = false;
+  final ConfettiController _confetti = ConfettiController(
+    duration: const Duration(seconds: 3),
+  );
 
   @override
   void initState() {
@@ -149,6 +155,7 @@ class _GameScreenState extends State<GameScreen> {
   @override
   void dispose() {
     widget.game.removeListener(_onGameChanged);
+    _confetti.dispose();
     super.dispose();
   }
 
@@ -156,6 +163,7 @@ class _GameScreenState extends State<GameScreen> {
     _maybeAskLevel();
     if (widget.game.completedCount <= _handledCompletions) return;
     _handledCompletions = widget.game.completedCount;
+    _confetti.play();
     final l10n = AppLocalizations.of(context);
     showDialog<void>(
       context: context,
@@ -164,7 +172,10 @@ class _GameScreenState extends State<GameScreen> {
         content: Text(l10n.sudokuCompleted),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () {
+              _confetti.stop(clearAllParticles: true);
+              Navigator.pop(context);
+            },
             child: Text(l10n.ok),
           ),
         ],
@@ -221,6 +232,43 @@ class _GameScreenState extends State<GameScreen> {
     await widget.locale.select(choice.locale);
   }
 
+  Future<void> _chooseTheme() async {
+    final l10n = AppLocalizations.of(context);
+    final choice = await showDialog<ThemeMode>(
+      context: context,
+      builder: (context) {
+        Widget option(String label, ThemeMode mode) => ListTile(
+          key: ValueKey('theme-${mode.name}'),
+          title: Text(label),
+          trailing: widget.themeMode == mode ? const Icon(Icons.check) : null,
+          onTap: () => Navigator.pop(context, mode),
+        );
+        return AlertDialog(
+          title: Text(l10n.theme),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              option(l10n.themeSystem, ThemeMode.system),
+              option(l10n.themeLight, ThemeMode.light),
+              option(l10n.themeDark, ThemeMode.dark),
+            ],
+          ),
+        );
+      },
+    );
+    if (choice == null) return;
+    await widget.onThemeSelected(choice);
+  }
+
+  void _openLeaderboard() {
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (context) => LeaderboardScreen(scores: widget.game.scores),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final game = widget.game;
@@ -235,8 +283,8 @@ class _GameScreenState extends State<GameScreen> {
           actions: [
             IconButton(
               key: const ValueKey('theme'),
-              tooltip: l10n.toggleTheme,
-              onPressed: widget.onToggleTheme,
+              tooltip: l10n.theme,
+              onPressed: _chooseTheme,
               icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
             ),
             IconButton(
@@ -244,6 +292,12 @@ class _GameScreenState extends State<GameScreen> {
               tooltip: l10n.language,
               onPressed: _chooseLanguage,
               icon: const Icon(Icons.translate),
+            ),
+            IconButton(
+              key: const ValueKey('leaderboard'),
+              tooltip: l10n.leaderboard,
+              onPressed: _openLeaderboard,
+              icon: const Icon(Icons.emoji_events_outlined),
             ),
             IconButton(
               tooltip: l10n.resetGame,
@@ -259,40 +313,61 @@ class _GameScreenState extends State<GameScreen> {
           ],
         ),
         body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: game.loading
-                ? const Center(child: CircularProgressIndicator())
-                : !game.hasGame
-                ? _NoGame(onNewGame: _chooseLevel)
-                : Column(
-                    children: [
-                      Expanded(
-                        child: Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 900),
-                            child: AspectRatio(
-                              aspectRatio: 1,
-                              child: SudokuGrid(game: game),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 600),
-                        child: Column(
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: game.loading
+                      ? const Center(child: CircularProgressIndicator())
+                      : !game.hasGame
+                      ? _NoGame(onNewGame: _chooseLevel)
+                      : Column(
                           children: [
-                            GameActions(game: game),
-                            const SizedBox(height: 4),
-                            NumberPad(game: game),
+                            Expanded(
+                              child: Center(
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 900,
+                                  ),
+                                  child: AspectRatio(
+                                    aspectRatio: 1,
+                                    child: SudokuGrid(game: game),
+                                  ),
+                                ),
+                              ),
+                            ),
                             const SizedBox(height: 8),
-                            Counters(game: game),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 600),
+                              child: Column(
+                                children: [
+                                  GameActions(game: game),
+                                  const SizedBox(height: 4),
+                                  NumberPad(game: game),
+                                  const SizedBox(height: 8),
+                                  Counters(game: game),
+                                ],
+                              ),
+                            ),
                           ],
                         ),
-                      ),
-                    ],
+                ),
+              ),
+              // Must fill the stack: a CustomPaint without a child and with
+              // loose constraints would size to zero and paint nothing.
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: ConfettiWidget(
+                    confettiController: _confetti,
+                    blastDirectionality: BlastDirectionality.explosive,
+                    numberOfParticles: 30,
+                    emissionFrequency: 0.05,
+                    gravity: 0.15,
                   ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

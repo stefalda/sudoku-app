@@ -35,9 +35,6 @@ class AppLocalizationsIt extends AppLocalizations {
       'Inserisci il valore corretto nella casella selezionata';
 
   @override
-  String get toggleTheme => 'Cambia tema scuro';
-
-  @override
   String get language => 'Lingua';
 
   @override
@@ -72,4 +69,28 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get ok => 'OK';
+
+  @override
+  String get theme => 'Tema';
+
+  @override
+  String get themeSystem => 'Sistema';
+
+  @override
+  String get themeLight => 'Chiaro';
+
+  @override
+  String get themeDark => 'Scuro';
+
+  @override
+  String get leaderboard => 'Classifica';
+
+  @override
+  String get leaderboardEmpty => 'Nessuna partita giocata';
+
+  @override
+  String get completed => 'Completata';
+
+  @override
+  String get abandoned => 'Abbandonata';
 }

@@ -49,7 +49,7 @@ class GameActions extends StatelessWidget {
         IconButton(
           key: const ValueKey('hint'),
           tooltip: l10n.hintsTitle,
-          onPressed: game.hint,
+          onPressed: game.canHint ? game.hint : null,
           icon: const Icon(Icons.help_outline),
         ),
         const Spacer(),

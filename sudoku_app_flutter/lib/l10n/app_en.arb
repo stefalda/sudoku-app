@@ -8,7 +8,6 @@
   "editMode": "Edit mode on/off",
   "hints": "Hints",
   "hintsTitle": "Insert the right value in the selected cell",
-  "toggleTheme": "Toggle dark mode",
   "language": "Language",
   "languageSystem": "System",
   "levelEasy": "Easy",
@@ -20,5 +19,13 @@
   "sudokuCompleted": "You've completed the sudoku",
   "newGameTitle": "Choose a level",
   "cancel": "Cancel",
-  "ok": "OK"
+  "ok": "OK",
+  "theme": "Theme",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "leaderboard": "Leaderboard",
+  "leaderboardEmpty": "No games played yet",
+  "completed": "Completed",
+  "abandoned": "Abandoned"
 }
