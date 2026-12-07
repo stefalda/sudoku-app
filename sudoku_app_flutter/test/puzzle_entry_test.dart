@@ -95,8 +95,11 @@ void main() {
     await game.restore();
     await pumpEntry(tester, game);
 
-    await tester.enterText(find.byKey(const ValueKey('puzzle-0-0')), '5');
-    await tester.enterText(find.byKey(const ValueKey('puzzle-0-1')), '3');
+    await tester.tap(find.byKey(const ValueKey('puzzle-cell-0-0')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pad-5')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pad-3')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('play')));
     await tester.pumpAndSettle();
@@ -124,7 +127,9 @@ void main() {
     final game = GameController(autoTick: false);
     await pumpEntry(tester, game, checker: checkUnsolvable);
 
-    await tester.enterText(find.byKey(const ValueKey('puzzle-0-0')), '5');
+    await tester.tap(find.byKey(const ValueKey('puzzle-cell-0-0')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pad-5')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('play')));
     await tester.pumpAndSettle();
@@ -133,18 +138,33 @@ void main() {
     expect(game.hasGame, isFalse);
   });
 
-  testWidgets('clear empties the grid', (tester) async {
+  testWidgets('the erase button clears the selected cell', (tester) async {
     final game = GameController(autoTick: false);
     await pumpEntry(tester, game);
 
-    await tester.enterText(find.byKey(const ValueKey('puzzle-0-0')), '5');
+    await tester.tap(find.byKey(const ValueKey('puzzle-cell-0-0')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pad-5')));
+    await tester.pump();
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('puzzle-cell-0-0')),
+        matching: find.text('5'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('puzzle-cell-0-0')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('clear')));
     await tester.pump();
 
-    final field = tester.widget<TextField>(
-      find.byKey(const ValueKey('puzzle-0-0')),
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('puzzle-cell-0-0')),
+        matching: find.text('5'),
+      ),
+      findsNothing,
     );
-    expect(field.controller!.text, isEmpty);
   });
 }

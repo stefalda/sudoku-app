@@ -245,8 +245,9 @@ class _GameScreenState extends State<GameScreen> {
     final choice = await showDialog<ThemeMode>(
       context: context,
       builder: (context) {
-        Widget option(String label, ThemeMode mode) => ListTile(
+        Widget option(String label, ThemeMode mode, IconData icon) => ListTile(
           key: ValueKey('theme-${mode.name}'),
+          leading: Icon(icon),
           title: Text(label),
           trailing: widget.themeMode == mode ? const Icon(Icons.check) : null,
           onTap: () => Navigator.pop(context, mode),
@@ -256,9 +257,9 @@ class _GameScreenState extends State<GameScreen> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              option(l10n.themeSystem, ThemeMode.system),
-              option(l10n.themeLight, ThemeMode.light),
-              option(l10n.themeDark, ThemeMode.dark),
+              option(l10n.themeSystem, ThemeMode.system, Icons.brightness_auto),
+              option(l10n.themeLight, ThemeMode.light, Icons.light_mode),
+              option(l10n.themeDark, ThemeMode.dark, Icons.dark_mode),
             ],
           ),
         );
@@ -382,7 +383,13 @@ class _GameScreenState extends State<GameScreen> {
                                 children: [
                                   GameActions(game: game),
                                   const SizedBox(height: 4),
-                                  NumberPad(game: game),
+                                  NumberPad(
+                                    onDigit: game.input,
+                                    completed: {
+                                      for (int value = 1; value <= 9; value++)
+                                        if (game.isValueCompleted(value)) value,
+                                    },
+                                  ),
                                   const SizedBox(height: 8),
                                   Counters(game: game),
                                 ],

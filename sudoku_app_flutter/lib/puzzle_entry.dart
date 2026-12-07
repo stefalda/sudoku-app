@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'controls.dart';
 import 'game.dart';
 import 'generator.dart';
 import 'l10n/app_localizations.dart';
@@ -41,6 +42,7 @@ Future<Uint8List?> pickPuzzlePhoto(ImageSource source) async {
 }
 
 /// Type in an existing puzzle (or keep a photo of it on screen) and play it.
+/// Input works like the game: tap a cell, then the number pad below.
 class PuzzleEntryScreen extends StatefulWidget {
   const PuzzleEntryScreen({
     super.key,
@@ -58,37 +60,46 @@ class PuzzleEntryScreen extends StatefulWidget {
 }
 
 class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
-  final List<TextEditingController> _controllers = List.generate(
-    81,
-    (_) => TextEditingController(),
-  );
-  final List<FocusNode> _nodes = List.generate(81, (_) => FocusNode());
+  final List<int> _digits = List<int>.filled(81, 0);
 
+  ({int row, int col})? _selected;
   Uint8List? _photo;
   bool _checking = false;
   String? _error;
 
-  @override
-  void dispose() {
-    for (final controller in _controllers) {
-      controller.dispose();
-    }
-    for (final node in _nodes) {
-      node.dispose();
-    }
-    super.dispose();
+  void _select(int row, int col) {
+    setState(() {
+      _selected = (row: row, col: col);
+      _error = null;
+    });
   }
 
-  List<int> get _digits => [
-    for (final controller in _controllers) int.tryParse(controller.text) ?? 0,
-  ];
-
   void _fill(List<int> digits) {
-    for (int i = 0; i < _controllers.length; i++) {
-      final value = i < digits.length ? digits[i] : 0;
-      _controllers[i].text = value == 0 ? '' : '$value';
-    }
-    setState(() => _error = null);
+    setState(() {
+      for (int i = 0; i < _digits.length; i++) {
+        _digits[i] = i < digits.length ? digits[i] : 0;
+      }
+      _selected = null;
+      _error = null;
+    });
+  }
+
+  void _place(int value) {
+    final selected = _selected;
+    if (selected == null) return;
+    final index = selected.row * 9 + selected.col;
+    setState(() {
+      _digits[index] = value;
+      _error = null;
+      // Move to the next cell, so a puzzle can be typed quickly.
+      if (value != 0 && index < 80) {
+        _selected = (row: (index + 1) ~/ 9, col: (index + 1) % 9);
+      }
+    });
+  }
+
+  void _erase() {
+    _place(0);
   }
 
   Future<void> _paste() async {
@@ -97,8 +108,6 @@ class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
     if (digits.isEmpty) return;
     _fill(digits.take(81).toList());
   }
-
-  void _clear() => _fill(const []);
 
   Future<void> _pickPhoto(ImageSource source) async {
     try {
@@ -115,8 +124,7 @@ class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
 
   Future<void> _play() async {
     final l10n = AppLocalizations.of(context);
-    final digits = _digits;
-    if (!digits.any((value) => value != 0)) {
+    if (!_digits.any((value) => value != 0)) {
       setState(() => _error = l10n.puzzleEmpty);
       return;
     }
@@ -124,7 +132,7 @@ class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
       _checking = true;
       _error = null;
     });
-    final result = await widget.checker(digits);
+    final result = await widget.checker(List<int>.of(_digits));
     if (!mounted) return;
     setState(() => _checking = false);
     if (!result.solvable) {
@@ -135,7 +143,7 @@ class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
       setState(() => _error = l10n.puzzleNotUnique);
       return;
     }
-    await widget.game.startFromPuzzle(digits, result.solution);
+    await widget.game.startFromPuzzle(List<int>.of(_digits), result.solution);
     if (mounted) Navigator.pop(context);
   }
 
@@ -160,7 +168,7 @@ class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
                   IconButton(
                     key: const ValueKey('clear'),
                     tooltip: l10n.clear,
-                    onPressed: _clear,
+                    onPressed: _selected == null ? null : _erase,
                     icon: const Icon(Icons.backspace_outlined),
                   ),
                   PopupMenuButton<ImageSource>(
@@ -215,7 +223,6 @@ class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
                     ),
                   ),
                 ),
-              const SizedBox(height: 8),
               Expanded(
                 child: Center(
                   child: ConstrainedBox(
@@ -223,6 +230,11 @@ class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
                     child: AspectRatio(aspectRatio: 1, child: _entryGrid()),
                   ),
                 ),
+              ),
+              const SizedBox(height: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 600),
+                child: NumberPad(onDigit: _place),
               ),
             ],
           ),
@@ -253,38 +265,30 @@ class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
 
   Widget _entryCell(ColorScheme colors, int row, int col) {
     final index = row * 9 + col;
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: sudokuCellBorder(colors, row, col),
-      ),
-      child: Center(
-        child: TextField(
-          key: ValueKey('puzzle-$row-$col'),
-          controller: _controllers[index],
-          focusNode: _nodes[index],
-          textAlign: TextAlign.center,
-          keyboardType: TextInputType.number,
-          inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp('[1-9]')),
-            LengthLimitingTextInputFormatter(1),
-          ],
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: colors.primary,
+    final value = _digits[index];
+    final selected = _selected;
+    final isSelected =
+        selected != null && selected.row == row && selected.col == col;
+    return GestureDetector(
+      key: ValueKey('puzzle-cell-$row-$col'),
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _select(row, col),
+      child: Container(
+        decoration: BoxDecoration(
+          color: isSelected ? colors.primaryContainer : colors.surface,
+          border: sudokuCellBorder(colors, row, col),
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) => Center(
+            child: Text(
+              value == 0 ? '' : '$value',
+              style: TextStyle(
+                fontSize: constraints.maxWidth * 0.5,
+                fontWeight: FontWeight.bold,
+                color: colors.primary,
+              ),
+            ),
           ),
-          decoration: const InputDecoration(
-            border: InputBorder.none,
-            isCollapsed: true,
-            counterText: '',
-            contentPadding: EdgeInsets.zero,
-          ),
-          onChanged: (value) {
-            if (value.isNotEmpty && index < 80) {
-              _nodes[index + 1].requestFocus();
-            }
-          },
         ),
       ),
     );

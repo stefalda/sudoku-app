@@ -63,12 +63,17 @@ class GameActions extends StatelessWidget {
   }
 }
 
-/// 1-9 keypad; numbers already placed nine times are hidden like in the
-/// Angular app.
+/// 1-9 keypad. Values in [completed] are hidden, like the numbers already
+/// placed nine times in the game.
 class NumberPad extends StatelessWidget {
-  const NumberPad({super.key, required this.game});
+  const NumberPad({
+    super.key,
+    required this.onDigit,
+    this.completed = const <int>{},
+  });
 
-  final GameController game;
+  final ValueChanged<int> onDigit;
+  final Set<int> completed;
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +92,7 @@ class NumberPad extends StatelessWidget {
   }
 
   Widget _padButton(BuildContext context, int value, ColorScheme colors) {
-    final available = !game.isValueCompleted(value);
+    final available = !completed.contains(value);
     return IgnorePointer(
       ignoring: !available,
       child: Opacity(
@@ -96,7 +101,7 @@ class NumberPad extends StatelessWidget {
           height: 48,
           child: OutlinedButton(
             key: ValueKey('pad-$value'),
-            onPressed: () => game.input(value),
+            onPressed: () => onDigit(value),
             style: OutlinedButton.styleFrom(
               padding: EdgeInsets.zero,
               backgroundColor: colors.surfaceContainerHighest,
