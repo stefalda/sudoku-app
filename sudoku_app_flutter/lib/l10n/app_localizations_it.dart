@@ -93,4 +93,31 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get leaderboardEmpty => 'Nessuna partita giocata';
+
+  @override
+  String get insertPuzzle => 'Inserisci schema';
+
+  @override
+  String get paste => 'Incolla';
+
+  @override
+  String get clear => 'Pulisci';
+
+  @override
+  String get play => 'Gioca';
+
+  @override
+  String get photo => 'Foto';
+
+  @override
+  String get puzzleEmpty => 'Inserisci almeno una cifra';
+
+  @override
+  String get puzzleNotSolvable => 'Questo schema non ha soluzione';
+
+  @override
+  String get puzzleNotUnique => 'Questo schema ha più di una soluzione';
+
+  @override
+  String get levelCustom => 'Personalizzato';
 }

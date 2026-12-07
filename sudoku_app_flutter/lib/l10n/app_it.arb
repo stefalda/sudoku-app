@@ -27,5 +27,14 @@
   "themeLight": "Chiaro",
   "themeDark": "Scuro",
   "leaderboard": "Classifica",
-  "leaderboardEmpty": "Nessuna partita giocata"
+  "leaderboardEmpty": "Nessuna partita giocata",
+  "insertPuzzle": "Inserisci schema",
+  "paste": "Incolla",
+  "clear": "Pulisci",
+  "play": "Gioca",
+  "photo": "Foto",
+  "puzzleEmpty": "Inserisci almeno una cifra",
+  "puzzleNotSolvable": "Questo schema non ha soluzione",
+  "puzzleNotUnique": "Questo schema ha più di una soluzione",
+  "levelCustom": "Personalizzato"
 }

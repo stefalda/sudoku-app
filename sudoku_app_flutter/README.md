@@ -33,14 +33,21 @@ Same as the Angular app: level chooser (Easy, Medium, Hard, Very Hard, Expert),
 notes (pencil marks), hints, error counter, and the game is saved and restored
 on the next launch (`shared_preferences`).
 
-- Theme: system, light or dark, chosen in the app bar and remembered.
+- Theme: system, light or dark, chosen in the app bar (the icon shows the
+  automatic mode) and remembered.
 - Hints: select a cell, then press `?` to fill it with the solution value; the
   button is disabled when no editable cell is selected or the game is over, and
   every hint raises the hint counter.
-- Confetti and a congratulations dialog when a puzzle is completed.
+- Confetti (custom painter, from the top edge) and a congratulations dialog when
+  a puzzle is completed. Values placed by a hint pop, values typed by the player
+  grow in.
 - Save for later (`bookmark` button): puts the game aside and leaves the app
   ready for a new one; the level chooser then offers to resume it, also after a
   restart.
+- Insert puzzle: type the digits, paste a line of 81 characters, or keep a photo
+  of the sudoku on screen while typing (`image_picker`). The puzzle is checked
+  with qqwing and must be solvable with a unique solution.
+  Photo digit recognition (OCR) is not implemented: the photo is a reference.
 - Leaderboard: every completed game is recorded with level, errors, hints and
   the playing time. Abandoned games are not recorded. Time is counted only
   while a game is in progress and the app is in the foreground, so locking the

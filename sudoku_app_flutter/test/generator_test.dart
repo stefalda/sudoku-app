@@ -14,7 +14,7 @@ import 'package:sudoku_app/generator.dart';
 
 void main() {
   test('every level produces a unique puzzle of that difficulty', () {
-    for (final level in Level.values) {
+    for (final level in Level.values.where((l) => l != Level.custom)) {
       final puzzle = generatePuzzleSync(level);
 
       final qqwing = QQWing()

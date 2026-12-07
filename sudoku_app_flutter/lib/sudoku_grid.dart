@@ -12,6 +12,26 @@ import 'package:flutter/material.dart';
 
 import 'game.dart';
 
+/// Cell separators: thin lines, thicker (onSurface) every three columns/rows.
+Border sudokuCellBorder(ColorScheme colors, int row, int col) {
+  final columnSeparator = col == 2 || col == 5;
+  final rowSeparator = row == 2 || row == 5;
+  return Border(
+    right: BorderSide(
+      color: columnSeparator ? colors.onSurface : colors.outline,
+      width: columnSeparator ? 2 : 1,
+    ),
+    bottom: BorderSide(
+      color: rowSeparator ? colors.onSurface : colors.outline,
+      width: rowSeparator ? 2 : 1,
+    ),
+  );
+}
+
+/// The outer frame, drawn above the cells.
+BoxDecoration sudokuFrame(ColorScheme colors) =>
+    BoxDecoration(border: Border.all(color: colors.onSurface, width: 2));
+
 class SudokuGrid extends StatelessWidget {
   const SudokuGrid({super.key, required this.game});
 
@@ -25,9 +45,7 @@ class SudokuGrid extends StatelessWidget {
       // foregroundDecoration paints the frame above the cells; with a normal
       // decoration the cells' backgrounds would cover the top and left edge.
       child: Container(
-        foregroundDecoration: BoxDecoration(
-          border: Border.all(color: colors.onSurface, width: 2),
-        ),
+        foregroundDecoration: sudokuFrame(colors),
         child: Column(
           children: [
             for (int row = 0; row < 9; row++)
@@ -78,21 +96,7 @@ class _CellTile extends StatelessWidget {
         : _isInLine
         ? colors.surfaceContainerHighest
         : colors.surface;
-    // Thin cell lines use the muted outline, the 3x3 separators and the outer
-    // frame the full onSurface color, so the block structure reads at a glance
-    // on both themes.
-    final bool columnSeparator = col == 2 || col == 5;
-    final bool rowSeparator = row == 2 || row == 5;
-    final border = Border(
-      right: BorderSide(
-        color: columnSeparator ? colors.onSurface : colors.outline,
-        width: columnSeparator ? 2 : 1,
-      ),
-      bottom: BorderSide(
-        color: rowSeparator ? colors.onSurface : colors.outline,
-        width: rowSeparator ? 2 : 1,
-      ),
-    );
+    final border = sudokuCellBorder(colors, row, col);
 
     return Semantics(
       button: true,
@@ -129,20 +133,32 @@ class _CellTile extends StatelessWidget {
                         ),
                       ),
                     );
-              // Pop the value that a hint just placed.
+              // A hint pops; a digit typed by the player grows in gently.
               final hinted = game.hinted;
-              if (hinted == null || hinted.row != row || hinted.col != col) {
-                return content;
+              if (hinted != null && hinted.row == row && hinted.col == col) {
+                return _PopIn(
+                  key: ValueKey('hint-anim-$row-$col-${game.hintPulse}'),
+                  trigger: game.hintPulse,
+                  beginScale: 1.6,
+                  beginOpacity: 1,
+                  duration: const Duration(milliseconds: 450),
+                  curve: Curves.easeOutBack,
+                  child: content,
+                );
               }
-              return TweenAnimationBuilder<double>(
-                key: ValueKey('hint-anim-$row-$col-${game.hintPulse}'),
-                tween: Tween<double>(begin: 1.6, end: 1),
-                duration: const Duration(milliseconds: 450),
-                curve: Curves.easeOutBack,
-                builder: (context, scale, child) =>
-                    Transform.scale(scale: scale, child: child),
-                child: content,
-              );
+              final entered = game.entered;
+              if (entered != null && entered.row == row && entered.col == col) {
+                return _PopIn(
+                  key: ValueKey('entry-anim-$row-$col-${game.entryPulse}'),
+                  trigger: game.entryPulse,
+                  beginScale: 0.6,
+                  beginOpacity: 0,
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  child: content,
+                );
+              }
+              return content;
             },
           ),
         ),
@@ -186,6 +202,78 @@ class _Notes extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Scales (and fades) its child from [beginScale]/[beginOpacity] to 1 whenever
+/// [trigger] changes. Explicit controller so the first frame is always the
+/// starting value, which `TweenAnimationBuilder` does not guarantee.
+class _PopIn extends StatefulWidget {
+  const _PopIn({
+    super.key,
+    required this.trigger,
+    required this.beginScale,
+    required this.beginOpacity,
+    required this.duration,
+    required this.curve,
+    required this.child,
+  });
+
+  final Object trigger;
+  final double beginScale;
+  final double beginOpacity;
+  final Duration duration;
+  final Curve curve;
+  final Widget child;
+
+  @override
+  State<_PopIn> createState() => _PopInState();
+}
+
+class _PopInState extends State<_PopIn> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: widget.duration,
+  );
+  late final Animation<double> _animation = CurvedAnimation(
+    parent: _controller,
+    curve: widget.curve,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.forward(from: 0);
+  }
+
+  @override
+  void didUpdateWidget(_PopIn oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.trigger != widget.trigger) _controller.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _animation,
+      child: widget.child,
+      builder: (context, child) {
+        final t = _animation.value;
+        return Opacity(
+          opacity: widget.beginOpacity + (1 - widget.beginOpacity) * t,
+          child: Transform.scale(
+            scale: widget.beginScale + (1 - widget.beginScale) * t,
+            child: child,
+          ),
+        );
+      },
     );
   }
 }

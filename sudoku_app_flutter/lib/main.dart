@@ -8,14 +8,15 @@
  * (at your option) any later version.
  */
 
-import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'confetti.dart';
 import 'controls.dart';
 import 'game.dart';
 import 'l10n/app_localizations.dart';
 import 'leaderboard.dart';
+import 'puzzle_entry.dart';
 import 'sudoku_grid.dart';
 
 void main() => runApp(const SudokuApp());
@@ -142,9 +143,6 @@ class GameScreen extends StatefulWidget {
 class _GameScreenState extends State<GameScreen> {
   late int _handledCompletions = widget.game.completedCount;
   bool _levelDialogOpen = false;
-  final ConfettiController _confetti = ConfettiController(
-    duration: const Duration(seconds: 3),
-  );
 
   @override
   void initState() {
@@ -155,7 +153,6 @@ class _GameScreenState extends State<GameScreen> {
   @override
   void dispose() {
     widget.game.removeListener(_onGameChanged);
-    _confetti.dispose();
     super.dispose();
   }
 
@@ -163,7 +160,6 @@ class _GameScreenState extends State<GameScreen> {
     _maybeAskLevel();
     if (widget.game.completedCount <= _handledCompletions) return;
     _handledCompletions = widget.game.completedCount;
-    _confetti.play();
     final l10n = AppLocalizations.of(context);
     showDialog<void>(
       context: context,
@@ -172,10 +168,7 @@ class _GameScreenState extends State<GameScreen> {
         content: Text(l10n.sudokuCompleted),
         actions: [
           TextButton(
-            onPressed: () {
-              _confetti.stop(clearAllParticles: true);
-              Navigator.pop(context);
-            },
+            onPressed: () => Navigator.pop(context),
             child: Text(l10n.ok),
           ),
         ],
@@ -191,14 +184,22 @@ class _GameScreenState extends State<GameScreen> {
       canResume: widget.game.hasSavedGame,
     );
     _levelDialogOpen = false;
-    if (choice == null) {
-      widget.game.skipLevelPrompt();
-      return;
-    }
-    if (choice.resume) {
-      await widget.game.resumeSaved();
-    } else {
-      await widget.game.newGame(choice.level!);
+    if (!mounted) return;
+    switch (choice) {
+      case null:
+        widget.game.skipLevelPrompt();
+      case LevelPicked(:final level):
+        await widget.game.newGame(level);
+      case ResumeSaved():
+        await widget.game.resumeSaved();
+      case InsertPuzzle():
+        widget.game.skipLevelPrompt();
+        await Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (context) => PuzzleEntryScreen(game: widget.game),
+          ),
+        );
     }
   }
 
@@ -284,7 +285,6 @@ class _GameScreenState extends State<GameScreen> {
   Widget build(BuildContext context) {
     final game = widget.game;
     final l10n = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return ListenableBuilder(
       listenable: game,
@@ -296,25 +296,17 @@ class _GameScreenState extends State<GameScreen> {
               key: const ValueKey('theme'),
               tooltip: l10n.theme,
               onPressed: _chooseTheme,
-              icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
+              icon: Icon(switch (widget.themeMode) {
+                ThemeMode.system => Icons.brightness_auto,
+                ThemeMode.light => Icons.light_mode,
+                ThemeMode.dark => Icons.dark_mode,
+              }),
             ),
             IconButton(
               key: const ValueKey('language'),
               tooltip: l10n.language,
               onPressed: _chooseLanguage,
               icon: const Icon(Icons.translate),
-            ),
-            IconButton(
-              key: const ValueKey('leaderboard'),
-              tooltip: l10n.leaderboard,
-              onPressed: _openLeaderboard,
-              icon: const Icon(Icons.emoji_events_outlined),
-            ),
-            IconButton(
-              key: const ValueKey('save-for-later'),
-              tooltip: l10n.saveForLater,
-              onPressed: game.canSaveForLater ? game.saveForLater : null,
-              icon: const Icon(Icons.bookmark_add_outlined),
             ),
             IconButton(
               tooltip: l10n.resetGame,
@@ -326,6 +318,32 @@ class _GameScreenState extends State<GameScreen> {
               tooltip: l10n.newGame,
               onPressed: _chooseLevel,
               icon: const Icon(Icons.play_circle_outline),
+            ),
+            // Keeps the bar within a 360dp phone: six icons plus the title
+            // overflowed by 44px.
+            PopupMenuButton<String>(
+              key: const ValueKey('overflow'),
+              tooltip: l10n.leaderboard,
+              onSelected: (value) {
+                if (value == 'save') {
+                  widget.game.saveForLater();
+                } else if (value == 'leaderboard') {
+                  _openLeaderboard();
+                }
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: 'save',
+                  key: const ValueKey('save-for-later'),
+                  enabled: game.canSaveForLater,
+                  child: Text(l10n.saveForLater),
+                ),
+                PopupMenuItem(
+                  value: 'leaderboard',
+                  key: const ValueKey('leaderboard'),
+                  child: Text(l10n.leaderboard),
+                ),
+              ],
             ),
           ],
         ),
@@ -374,18 +392,8 @@ class _GameScreenState extends State<GameScreen> {
                         ),
                 ),
               ),
-              // Must fill the stack: a CustomPaint without a child and with
-              // loose constraints would size to zero and paint nothing.
               Positioned.fill(
-                child: IgnorePointer(
-                  child: ConfettiWidget(
-                    confettiController: _confetti,
-                    blastDirectionality: BlastDirectionality.explosive,
-                    numberOfParticles: 30,
-                    emissionFrequency: 0.05,
-                    gravity: 0.15,
-                  ),
-                ),
+                child: ConfettiOverlay(trigger: game.completedCount),
               ),
             ],
           ),

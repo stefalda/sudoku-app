@@ -27,5 +27,14 @@
   "themeLight": "Light",
   "themeDark": "Dark",
   "leaderboard": "Leaderboard",
-  "leaderboardEmpty": "No games played yet"
+  "leaderboardEmpty": "No games played yet",
+  "insertPuzzle": "Insert puzzle",
+  "paste": "Paste",
+  "clear": "Clear",
+  "play": "Play",
+  "photo": "Photo",
+  "puzzleEmpty": "Enter at least one digit",
+  "puzzleNotSolvable": "This puzzle has no solution",
+  "puzzleNotUnique": "This puzzle has more than one solution",
+  "levelCustom": "Custom"
 }

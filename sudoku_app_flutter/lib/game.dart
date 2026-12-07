@@ -165,6 +165,10 @@ class GameController extends ChangeNotifier {
   ({int row, int col})? hinted;
   int hintPulse = 0;
 
+  /// Cell filled by the player (not by a hint), with its own animation.
+  ({int row, int col})? entered;
+  int entryPulse = 0;
+
   bool get hasGame => grid.any((row) => row.any((cell) => cell.value != 0));
 
   Future<void> restore() async {
@@ -238,6 +242,30 @@ class GameController extends ChangeNotifier {
     _startClock();
   }
 
+  /// Starts playing a puzzle typed in by the player.
+  Future<void> startFromPuzzle(
+    List<int> puzzle,
+    List<int> solutionDigits,
+  ) async {
+    _stopClock();
+    needsLevel = false;
+    level = Level.custom;
+    grid = boardFromDigits(puzzle);
+    solution = boardFromDigits(solutionDigits);
+    original = copyBoard(grid);
+    errors = 0;
+    hints = 0;
+    notesMode = false;
+    elapsedSeconds = 0;
+    selected = null;
+    hinted = null;
+    entered = null;
+    completed = false;
+    notifyListeners();
+    await _save();
+    _startClock();
+  }
+
   void reset() {
     grid = copyBoard(original);
     errors = 0;
@@ -261,7 +289,7 @@ class GameController extends ChangeNotifier {
     place(current.row, current.col, value);
   }
 
-  void place(int row, int col, int value) {
+  void place(int row, int col, int value, {bool fromHint = false}) {
     final cell = grid[row][col];
     if (cell.fixed) return;
     if (notesMode && value != 0) {
@@ -271,6 +299,14 @@ class GameController extends ChangeNotifier {
 
     cell.value = value;
     cell.invalid = false;
+
+    if (fromHint) {
+      hinted = (row: row, col: col);
+      hintPulse++;
+    } else if (value != 0) {
+      entered = (row: row, col: col);
+      entryPulse++;
+    }
 
     if (value != 0) {
       if (!isValid()) {
@@ -310,9 +346,7 @@ class GameController extends ChangeNotifier {
     if (grid[current.row][current.col].fixed) return;
     final value = solution[current.row][current.col].value;
     hints++;
-    hinted = current;
-    hintPulse++;
-    place(current.row, current.col, value);
+    place(current.row, current.col, value, fromHint: true);
   }
 
   int? valueAt(int row, int col) => grid[row][col].value;

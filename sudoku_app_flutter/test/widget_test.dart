@@ -8,10 +8,10 @@
  * (at your option) any later version.
  */
 
-import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sudoku_app/confetti.dart';
 import 'package:sudoku_app/game.dart';
 import 'package:sudoku_app/generator.dart';
 import 'package:sudoku_app/leaderboard.dart';
@@ -221,6 +221,7 @@ void main() {
     await tester.pump();
 
     expect(find.byKey(const ValueKey('hint-anim-0-0-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('entry-anim-0-0-1')), findsNothing);
 
     double scale() => tester
         .widget<Transform>(
@@ -230,7 +231,7 @@ void main() {
           ),
         )
         .transform
-        .getMaxScaleOnAxis();
+        .entry(0, 0);
 
     // Starts big and settles to its natural size.
     expect(scale(), greaterThan(1.4));
@@ -284,8 +285,8 @@ void main() {
     await pumpApp(tester);
     final preferences = await SharedPreferences.getInstance();
 
-    // Default: follow the system (light in tests).
-    expect(find.byIcon(Icons.dark_mode), findsOneWidget);
+    // Default: follow the system.
+    expect(find.byIcon(Icons.brightness_auto), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('theme')));
     await tester.pumpAndSettle();
@@ -293,16 +294,50 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('theme-dark')));
     await tester.pumpAndSettle();
 
-    expect(find.byIcon(Icons.light_mode), findsOneWidget);
+    expect(find.byIcon(Icons.dark_mode), findsOneWidget);
     expect(preferences.getString('theme'), 'dark');
+
+    await tester.tap(find.byKey(const ValueKey('theme')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('theme-light')));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.light_mode), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('theme')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('theme-system')));
     await tester.pumpAndSettle();
 
-    expect(find.byIcon(Icons.dark_mode), findsOneWidget);
+    expect(find.byIcon(Icons.brightness_auto), findsOneWidget);
     expect(preferences.getString('theme'), 'system');
+  });
+
+  testWidgets('typing a digit animates the cell', (tester) async {
+    await pumpApp(tester);
+
+    await tester.tap(find.byKey(const ValueKey('cell-0-0')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pad-1')));
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('entry-anim-0-0-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('hint-anim-0-0-1')), findsNothing);
+
+    double scale() => tester
+        .widget<Transform>(
+          find.descendant(
+            of: find.byKey(const ValueKey('entry-anim-0-0-1')),
+            matching: find.byType(Transform),
+          ),
+        )
+        .transform
+        .entry(0, 0);
+
+    expect(scale(), closeTo(0.6, 0.05));
+    await tester.pump(const Duration(milliseconds: 110));
+    expect(scale(), inExclusiveRange(0.6, 1.0));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(scale(), closeTo(1.0, 0.001));
   });
 
   testWidgets('hint is disabled and confetti plays once completed', (
@@ -317,8 +352,24 @@ void main() {
 
     final hint = tester.widget<IconButton>(find.byKey(const ValueKey('hint')));
     expect(hint.onPressed, isNull);
-    final confetti = tester.widget<ConfettiWidget>(find.byType(ConfettiWidget));
-    expect(confetti.confettiController.state, ConfettiControllerState.playing);
+
+    // Confetti rains over the whole screen while the effect runs.
+    expect(find.byType(ConfettiOverlay), findsOneWidget);
+    double progress() =>
+        (tester
+                    .widget<CustomPaint>(
+                      find.byKey(const ValueKey('confetti-paint')),
+                    )
+                    .painter!
+                as ConfettiPainter)
+            .progress;
+    expect(progress(), greaterThan(0));
+    expect(progress(), lessThan(1));
+    await tester.pump(const Duration(seconds: 5));
+    expect(progress(), 1);
+
+    // Unmount so the finished ticker does not outlive the test.
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('save for later puts the game aside and can resume it', (
@@ -330,6 +381,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('pad-1')));
     await tester.pump();
 
+    await tester.tap(find.byKey(const ValueKey('overflow')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('save-for-later')));
     await tester.pumpAndSettle();
 
@@ -357,6 +410,8 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('pad-1')));
     await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('overflow')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('save-for-later')));
     await tester.pumpAndSettle();
 
@@ -400,6 +455,8 @@ void main() {
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byKey(const ValueKey('overflow')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('leaderboard')));
     await tester.pumpAndSettle();
 

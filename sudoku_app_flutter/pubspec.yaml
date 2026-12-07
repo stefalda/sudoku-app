@@ -7,11 +7,11 @@ environment:
   sdk: ^3.13.5
 
 dependencies:
-  confetti: ^0.8.0
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  image_picker: ^1.2.4
   intl: any
   qqwing:
     path: ../sudoku_generator_dart

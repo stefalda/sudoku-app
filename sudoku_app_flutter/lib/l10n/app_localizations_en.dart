@@ -92,4 +92,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get leaderboardEmpty => 'No games played yet';
+
+  @override
+  String get insertPuzzle => 'Insert puzzle';
+
+  @override
+  String get paste => 'Paste';
+
+  @override
+  String get clear => 'Clear';
+
+  @override
+  String get play => 'Play';
+
+  @override
+  String get photo => 'Photo';
+
+  @override
+  String get puzzleEmpty => 'Enter at least one digit';
+
+  @override
+  String get puzzleNotSolvable => 'This puzzle has no solution';
+
+  @override
+  String get puzzleNotUnique => 'This puzzle has more than one solution';
+
+  @override
+  String get levelCustom => 'Custom';
 }

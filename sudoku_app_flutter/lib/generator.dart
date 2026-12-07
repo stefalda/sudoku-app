@@ -19,7 +19,10 @@ enum Level {
   medium('MEDIUM', Difficulty.easy),
   hard('HARD', Difficulty.intermediate),
   veryHard('VERY_HARD', Difficulty.expert),
-  expert('EXPERT', Difficulty.expert);
+  expert('EXPERT', Difficulty.expert),
+
+  /// A puzzle typed in by the player, not generated.
+  custom('CUSTOM', Difficulty.unknown);
 
   const Level(this.id, this.difficulty);
 
@@ -34,6 +37,24 @@ enum Level {
 typedef Puzzle = ({List<int> puzzle, List<int> solution});
 
 typedef PuzzleGenerator = Future<Puzzle> Function(Level level);
+
+/// Result of checking a puzzle typed in by the player.
+typedef PuzzleCheck = ({bool solvable, bool unique, List<int> solution});
+
+typedef PuzzleChecker = Future<PuzzleCheck> Function(List<int> puzzle);
+
+Future<PuzzleCheck> checkPuzzle(List<int> puzzle) =>
+    Isolate.run(() => checkPuzzleSync(puzzle));
+
+PuzzleCheck checkPuzzleSync(List<int> puzzle) {
+  final qqwing = QQWing();
+  if (!qqwing.setPuzzle(puzzle) || !qqwing.solve()) {
+    return (solvable: false, unique: false, solution: const <int>[]);
+  }
+  final solution = qqwing.getSolution();
+  final unique = qqwing.countSolutionsLimited() == 1;
+  return (solvable: true, unique: unique, solution: solution);
+}
 
 /// Generates a puzzle of the requested difficulty off the UI isolate.
 Future<Puzzle> generatePuzzle(Level level) =>

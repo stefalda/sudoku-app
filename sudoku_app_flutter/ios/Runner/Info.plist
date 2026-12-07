@@ -6,7 +6,11 @@
 		<true/>
 		<key>CFBundleDevelopmentRegion</key>
 		<string>$(DEVELOPMENT_LANGUAGE)</string>
-		<key>CFBundleDisplayName</key>
+		<key>NSCameraUsageDescription</key>
+	<string>Take a photo of a sudoku to copy it into the app.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Pick a photo of a sudoku to copy it into the app.</string>
+	<key>CFBundleDisplayName</key>
 		<string>Sudoku</string>
 		<key>CFBundleExecutable</key>
 		<string>$(EXECUTABLE_NAME)</string>

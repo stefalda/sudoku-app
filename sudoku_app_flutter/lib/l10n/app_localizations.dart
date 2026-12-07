@@ -265,6 +265,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No games played yet'**
   String get leaderboardEmpty;
+
+  /// No description provided for @insertPuzzle.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert puzzle'**
+  String get insertPuzzle;
+
+  /// No description provided for @paste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get paste;
+
+  /// No description provided for @clear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clear;
+
+  /// No description provided for @play.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get play;
+
+  /// No description provided for @photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get photo;
+
+  /// No description provided for @puzzleEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter at least one digit'**
+  String get puzzleEmpty;
+
+  /// No description provided for @puzzleNotSolvable.
+  ///
+  /// In en, this message translates to:
+  /// **'This puzzle has no solution'**
+  String get puzzleNotSolvable;
+
+  /// No description provided for @puzzleNotUnique.
+  ///
+  /// In en, this message translates to:
+  /// **'This puzzle has more than one solution'**
+  String get puzzleNotUnique;
+
+  /// No description provided for @levelCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get levelCustom;
 }
 
 class _AppLocalizationsDelegate

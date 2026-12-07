@@ -20,6 +20,7 @@ String levelName(AppLocalizations l10n, Level level) => switch (level) {
   Level.hard => l10n.levelHard,
   Level.veryHard => l10n.levelVeryHard,
   Level.expert => l10n.levelExpert,
+  Level.custom => l10n.levelCustom,
 };
 
 /// Notes / erase / hint buttons plus the current difficulty.
@@ -139,17 +140,31 @@ class Counters extends StatelessWidget {
   }
 }
 
-/// Either a level for a new game, or resuming the game saved for later.
-typedef LevelChoice = ({Level? level, bool resume});
+sealed class LevelChoice {
+  const LevelChoice();
+}
+
+class LevelPicked extends LevelChoice {
+  const LevelPicked(this.level);
+  final Level level;
+}
+
+class ResumeSaved extends LevelChoice {
+  const ResumeSaved();
+}
+
+class InsertPuzzle extends LevelChoice {
+  const InsertPuzzle();
+}
 
 Future<LevelChoice?> showLevelDialog(
   BuildContext context, {
   bool canResume = false,
 }) {
   final l10n = AppLocalizations.of(context);
-  Widget option(Widget button) => Padding(
+  Widget option(Key key, Widget button) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 4),
-    child: SizedBox(width: double.infinity, child: button),
+    child: SizedBox(key: key, width: double.infinity, child: button),
   );
   return showDialog<LevelChoice>(
     context: context,
@@ -160,22 +175,27 @@ Future<LevelChoice?> showLevelDialog(
         children: [
           if (canResume)
             option(
+              const ValueKey('resume-saved'),
               FilledButton(
-                key: const ValueKey('resume-saved'),
-                onPressed: () =>
-                    Navigator.pop(context, (level: null, resume: true)),
+                onPressed: () => Navigator.pop(context, const ResumeSaved()),
                 child: Text(l10n.resumeSaved),
               ),
             ),
-          for (final level in Level.values)
+          for (final level in Level.values.where((l) => l != Level.custom))
             option(
+              ValueKey('level-${level.id}'),
               FilledButton.tonal(
-                key: ValueKey('level-${level.id}'),
-                onPressed: () =>
-                    Navigator.pop(context, (level: level, resume: false)),
+                onPressed: () => Navigator.pop(context, LevelPicked(level)),
                 child: Text(levelName(l10n, level)),
               ),
             ),
+          option(
+            const ValueKey('insert-puzzle'),
+            OutlinedButton(
+              onPressed: () => Navigator.pop(context, const InsertPuzzle()),
+              child: Text(l10n.insertPuzzle),
+            ),
+          ),
         ],
       ),
       actions: [
