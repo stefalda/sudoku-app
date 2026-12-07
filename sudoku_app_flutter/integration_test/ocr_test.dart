@@ -6,8 +6,8 @@ import 'package:integration_test/integration_test.dart';
 import 'package:sudoku_app/ocr.dart';
 
 /// Runs ML Kit on the photos pushed to the app's external files dir:
-///   `adb push examples/*.jpg
-///     /sdcard/Android/data/com.sfalda.sudoku/files/examples/`
+///   adb push examples/*.jpg
+///     /sdcard/Android/data/com.sfalda.sudoku/files/examples/
 ///   `flutter test integration_test/ocr_test.dart -d <device>`
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -23,12 +23,7 @@ void main() {
         if (file.path.toLowerCase().endsWith('.jpg'))
           file.uri.pathSegments.last,
     ];
-    if (names.isEmpty) {
-      // Nothing to tune: push photos there, e.g.
-      //   adb push examples/*.jpg
-      //     /sdcard/Android/data/com.sfalda.sudoku/files/examples/
-      return;
-    }
+    if (names.isEmpty) return;
     for (final name in names) {
       final file = File('${dir.path}/$name');
       final result = await recogniser.processImage(

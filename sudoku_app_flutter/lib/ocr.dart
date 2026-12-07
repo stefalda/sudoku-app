@@ -69,21 +69,30 @@ Future<PuzzleRead> recognisePuzzle(String imagePath) async {
 int _countDigits(List<OcrToken> tokens) {
   var count = 0;
   for (final token in tokens) {
-    final text = token.text.replaceAll(RegExp(r'\s+'), '');
-    if (RegExp(r'^[1-9]+$').hasMatch(text)) count += text.length;
+    count += _digitsOf(token).length;
   }
   return count;
 }
+
+/// The digits of a token. On a filled grid the recogniser glues whole rows into
+/// words ("6L738", "B3o", "22984"), so letters and separators are dropped.
+String _digitsOf(OcrToken token) =>
+    token.text.replaceAll(RegExp(r'[^1-9]'), '');
 
 /// Arranges single digit tokens in a 9x9 grid.
 ///
 /// Photos are rarely straight: the tokens are rotated by a set of candidate
 /// angles and the grid that keeps the most digits wins, so a tilted photo is
 /// deskewed without warping the image. Tokens that fall outside the lattice are
-/// dropped; two different digits in the same cell reject the whole candidate.
+/// dropped; a digit landing on a taken cell is counted as a clash and the grid
+/// is refused only when clashes dominate.
 List<int>? gridFromTokens(List<OcrToken> tokens) {
-  final digits = _digitsFromTokens(tokens);
+  final extracted = _digitsFromTokens(tokens);
+  final digits = extracted.digits;
   if (digits.length < 17) return null;
+  // When most digits come out of merged tokens the reading is a guess: that is
+  // what a grid filled in by hand looks like to the recogniser. Refuse it.
+  if (extracted.merged > digits.length * 0.5) return null;
   final fit = bestFitFor(tokens);
   if (fit == null || fit.placed < 17 || fit.cost > _maxCost) return null;
   return fit.grid;
@@ -91,7 +100,7 @@ List<int>? gridFromTokens(List<OcrToken> tokens) {
 
 /// Digits far from their cell centres mean a skewed or perspective photo: do
 /// not guess a grid that is probably shifted by a row or a column.
-const double _maxCost = 0.2;
+const double _maxCost = 0.35;
 
 /// The best lattice found, without the acceptance checks. For tests and for
 /// tuning the thresholds against real photos.
@@ -99,24 +108,28 @@ const double _maxCost = 0.2;
 ({List<int> grid, int placed, double cost, double tilt})? bestFitFor(
   List<OcrToken> tokens,
 ) {
-  final digits = _digitsFromTokens(tokens);
+  final digits = _digitsFromTokens(tokens).digits;
   if (digits.length < 17) return null;
   return _bestFit(digits);
 }
 
-List<(int, Offset)> _digitsFromTokens(List<OcrToken> tokens) {
+({List<(int, Offset)> digits, int merged}) _digitsFromTokens(
+  List<OcrToken> tokens,
+) {
   final digits = <(int, Offset)>[];
+  var merged = 0;
   for (final token in tokens) {
-    final text = token.text.replaceAll(RegExp(r'\s+'), '');
-    if (!RegExp(r'^[1-9]+$').hasMatch(text)) continue;
+    final text = _digitsOf(token);
+    if (text.isEmpty) continue;
     final box = token.box;
     if (text.length == 1) {
       digits.add((int.parse(text), token.center));
       continue;
     }
     if (box == null || box.width <= 0) continue;
-    // Digits the recogniser merged ("426", "9 7 5"): spread them over the box
-    // they occupy, the lattice check will drop the ones that do not fit.
+    // Several digits in one token: spread them over the box they occupy, the
+    // lattice check will drop the ones that do not fit.
+    merged += text.length;
     final step = box.width / text.length;
     for (int i = 0; i < text.length; i++) {
       digits.add((
@@ -125,20 +138,24 @@ List<(int, Offset)> _digitsFromTokens(List<OcrToken> tokens) {
       ));
     }
   }
-  return digits;
+  return (digits: digits, merged: merged);
 }
 
 ({List<int> grid, int placed, double cost, double tilt})? _bestFit(
   List<(int, Offset)> digits,
 ) {
   // A wrong angle can pack more digits into a skewed lattice, so the winner is
-  // the tightest lattice that still places most of them, not the fullest one.
+  // the one with fewer clashes and then the tightest lattice, among those that
+  // still place most of the digits.
   final minimum = math.max(17, digits.length ~/ 2);
   ({List<int> grid, int placed, double cost, double tilt})? best;
   for (final tilt in _tiltCandidates) {
     final fit = _fitGrid(_rotate(digits, tilt));
     if (fit == null || fit.placed < minimum) continue;
-    final better = best == null || fit.cost < best.cost;
+    final better =
+        best == null ||
+        fit.cost < best.cost ||
+        (fit.cost == best.cost && fit.placed > best.placed);
     if (better) {
       best = (grid: fit.grid, placed: fit.placed, cost: fit.cost, tilt: tilt);
     }
@@ -176,10 +193,11 @@ List<(int, Offset)> _rotate(List<(int, Offset)> digits, double degrees) {
 
 /// A candidate grid plus how well the digits sit in their cells.
 class _GridFit {
-  _GridFit(this.grid, this.placed, this.cost);
+  _GridFit(this.grid, this.placed, this.cost, this.conflicts);
 
   final List<int> grid;
   final int placed;
+  final int conflicts;
 
   /// Mean distance from a digit to its cell centre, in cell widths.
   final double cost;
@@ -193,13 +211,18 @@ _GridFit? _fitGrid(List<(int, Offset)> digits) {
   final grid = List<int>.filled(81, 0);
   final filled = List<bool>.filled(81, false);
   var cost = 0.0;
+  var conflicts = 0;
   for (final (value, center) in digits) {
     final row = rows.indexFor(center.dy);
     final column = columns.indexFor(center.dx);
     if (row == null || column == null) continue;
     final index = row * 9 + column;
-    // Two different digits in one cell mean the lattice is wrong.
-    if (filled[index] && grid[index] != value) return null;
+    if (filled[index] && grid[index] != value) {
+      // Noise from the page (page numbers, text) can land on a taken cell:
+      // keep the first digit and count the clash.
+      conflicts++;
+      continue;
+    }
     grid[index] = value;
     filled[index] = true;
     cost +=
@@ -207,10 +230,12 @@ _GridFit? _fitGrid(List<(int, Offset)> digits) {
   }
   final placed = filled.where((value) => value).length;
   if (placed < 17) return null;
-  return _GridFit(grid, placed, cost / placed);
+  if (conflicts > placed * 0.25) return null;
+  return _GridFit(grid, placed, cost / placed, conflicts);
 }
 
-/// Nine evenly spaced centres, refined by k-means.
+/// Nine lines of digits on one axis: found as the densest comb of equally
+/// spaced lines, then refined by least squares.
 class _AxisClusters {
   _AxisClusters(this._centers, this._spacing);
 
@@ -218,25 +243,106 @@ class _AxisClusters {
   final double _spacing;
 
   static _AxisClusters? fit(List<double> values) {
-    final min = values.reduce(math.min);
-    final max = values.reduce(math.max);
-    final spacing = (max - min) / 8;
-    if (spacing <= 0) return null;
+    if (values.length < 17) return null;
+    final sorted = [...values]..sort();
+    // Outliers (page numbers, other puzzles) must not stretch the lattice: the
+    // useful spread comes from the 10th and 90th percentile, and nine cells
+    // cover between a sixth and a twelfth of it.
+    final spread = _percentile(sorted, 0.9) - _percentile(sorted, 0.1);
+    if (spread <= 0) return null;
 
-    final centers = [for (int i = 0; i < 9; i++) min + spacing * i];
-    for (int iteration = 0; iteration < 20; iteration++) {
-      final sums = List<double>.filled(9, 0);
-      final counts = List<int>.filled(9, 0);
-      for (final value in values) {
-        final nearest = _nearest(centers, value);
-        sums[nearest] += value;
-        counts[nearest]++;
-      }
-      for (int i = 0; i < 9; i++) {
-        if (counts[i] > 0) centers[i] = sums[i] / counts[i];
+    // Comb search: the densest set of 9 evenly spaced lines wins, so text and
+    // digits from the rest of the page are simply left out.
+    var spacing = spread / 8;
+    var anchor = sorted.first;
+    var mostInliers = 0;
+    for (int step = 0; step <= 24; step++) {
+      final candidate = spread / 12 + (spread / 6 - spread / 12) * step / 24;
+      final tolerance = candidate * 0.35;
+      for (final line in sorted) {
+        var inliers = 0;
+        for (final value in sorted) {
+          final index = ((value - line) / candidate).round();
+          if (index.abs() > 8) continue;
+          if ((value - (line + index * candidate)).abs() > tolerance) continue;
+          inliers++;
+        }
+        // Ties go to the widest comb: a finer spacing always claims every
+        // digit (two cells wide still lines up), the coarser one is the grid.
+        if (inliers > mostInliers ||
+            (inliers == mostInliers && candidate > spacing)) {
+          mostInliers = inliers;
+          spacing = candidate;
+          anchor = line;
+        }
       }
     }
-    return _AxisClusters(centers, spacing);
+    if (mostInliers < 17) return null;
+
+    // Refine spacing and position with least squares over the digits that fit.
+    for (int iteration = 0; iteration < 8; iteration++) {
+      var count = 0;
+      var meanIndex = 0.0;
+      var meanValue = 0.0;
+      for (final value in sorted) {
+        final index = ((value - anchor) / spacing).round();
+        if (index.abs() > 9) continue;
+        if ((value - (anchor + index * spacing)).abs() > spacing * 0.35) {
+          continue;
+        }
+        count++;
+        meanIndex += index;
+        meanValue += value;
+      }
+      if (count < 17) return null;
+      meanIndex /= count;
+      meanValue /= count;
+      var covariance = 0.0;
+      var variance = 0.0;
+      for (final value in sorted) {
+        final index = ((value - anchor) / spacing).round();
+        if (index.abs() > 9) continue;
+        if ((value - (anchor + index * spacing)).abs() > spacing * 0.35) {
+          continue;
+        }
+        covariance += (index - meanIndex) * (value - meanValue);
+        variance += (index - meanIndex) * (index - meanIndex);
+      }
+      if (variance == 0) return null;
+      final slope = covariance / variance;
+      if (slope.abs() < 1) return null;
+      spacing = slope.abs();
+      anchor = meanValue - meanIndex * slope;
+    }
+
+    // Pick the nine consecutive lines that hold most digits: the grid may sit
+    // between lines of text.
+    final counts = <int, int>{};
+    for (final value in sorted) {
+      final index = ((value - anchor) / spacing).round();
+      if ((value - (anchor + index * spacing)).abs() > spacing * 0.35) {
+        continue;
+      }
+      counts[index] = (counts[index] ?? 0) + 1;
+    }
+    var bestStart = 0;
+    var bestCount = 0;
+    for (final start in counts.keys) {
+      var total = 0;
+      for (int i = 0; i < 9; i++) {
+        total += counts[start + i] ?? 0;
+      }
+      if (total > bestCount) {
+        bestCount = total;
+        bestStart = start;
+      }
+    }
+    if (bestCount < 17) return null;
+
+    final first = anchor + bestStart * spacing;
+    return _AxisClusters([
+      for (int i = 0; i < 9; i++) first + i * spacing,
+    ], spacing);
   }
 
   int? indexFor(double value) {
@@ -262,4 +368,7 @@ class _AxisClusters {
     }
     return best;
   }
+
+  static double _percentile(List<double> sorted, double fraction) =>
+      sorted[((sorted.length - 1) * fraction).round()];
 }

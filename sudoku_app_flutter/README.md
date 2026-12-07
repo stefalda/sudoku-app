@@ -55,10 +55,10 @@ on the next launch (`shared_preferences`).
   solution.
   OCR works when a single grid is framed: a straight photo is read exactly, a
   mildly tilted one is deskewed (the token lattice is searched over +-20
-  degrees), a page with several grids or a strong perspective is refused
-  instead of guessing. The digits are clustered into nine rows and columns
-  on-device with ML Kit, after splitting tokens where several digits were
-  merged.
+  degrees) and digits outside the grid (page numbers, surrounding text) are
+  dropped by the lattice fit. A grid filled in by hand is refused, because
+  there the recogniser glues whole rows into words and the split is a guess.
+  The digits are clustered into nine rows and columns on-device with ML Kit.
   `integration_test/ocr_test.dart` runs the pipeline on photos pushed to
   `/sdcard/Android/data/com.sfalda.sudoku/files/examples/` for tuning.
 - Leaderboard: every completed game is recorded with level, errors, hints and

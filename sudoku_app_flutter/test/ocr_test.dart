@@ -79,9 +79,9 @@ void main() {
     expect(gridFromTokens(tokensFor(puzzle).take(10).toList()), isNull);
   });
 
-  test('gives up when a digit is far from every column', () {
+  test('ignores a digit far outside the grid', () {
     final tokens = tokensFor(puzzle)
       ..add(const OcrToken('7', Offset(160, 900)));
-    expect(gridFromTokens(tokens), isNull);
+    expect(gridFromTokens(tokens)!.join(), puzzle);
   });
 }
