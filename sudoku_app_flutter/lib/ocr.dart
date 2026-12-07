@@ -18,12 +18,15 @@ import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart
 /// OCR is only available where ML Kit runs.
 bool get ocrSupported => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
-/// One recognised piece of text, with its centre in the image.
+/// One recognised piece of text, with its box in the image.
 class OcrToken {
-  const OcrToken(this.text, this.center);
+  const OcrToken(this.text, this.center, {this.box});
 
   final String text;
   final Offset center;
+
+  /// The box is needed to split digits the recogniser merged into one token.
+  final Rect? box;
 }
 
 /// Reads the digits of a sudoku photo and returns the 81 cells (0 = empty).
@@ -41,7 +44,11 @@ Future<List<int>?> recognisePuzzle(String imagePath) async {
         for (final element in line.elements) {
           final box = element.boundingBox;
           tokens.add(
-            OcrToken(element.text, Offset(box.center.dx, box.center.dy)),
+            OcrToken(
+              element.text,
+              Offset(box.center.dx, box.center.dy),
+              box: box,
+            ),
           );
         }
       }
@@ -62,11 +69,23 @@ Future<List<int>?> recognisePuzzle(String imagePath) async {
 List<int>? gridFromTokens(List<OcrToken> tokens) {
   final digits = <(int, Offset)>[];
   for (final token in tokens) {
-    final text = token.text.trim();
-    if (text.length != 1) continue;
-    final value = int.tryParse(text);
-    if (value == null || value < 1 || value > 9) continue;
-    digits.add((value, token.center));
+    final text = token.text.replaceAll(RegExp(r'\s+'), '');
+    if (!RegExp(r'^[1-9]+$').hasMatch(text)) continue;
+    final box = token.box;
+    if (text.length == 1) {
+      digits.add((int.parse(text), token.center));
+      continue;
+    }
+    if (box == null || box.width <= 0) continue;
+    // Digits the recogniser merged ("426", "9 7 5"): spread them over the box
+    // they occupy, the lattice check will drop the ones that do not fit.
+    final step = box.width / text.length;
+    for (int i = 0; i < text.length; i++) {
+      digits.add((
+        int.parse(text[i]),
+        Offset(box.left + step * (i + 0.5), token.center.dy),
+      ));
+    }
   }
   if (digits.length < 17) return null;
 

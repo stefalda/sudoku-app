@@ -38,5 +38,5 @@
   "puzzleNotUnique": "This puzzle has more than one solution",
   "levelCustom": "Custom",
   "ocrReview": "Check the recognised digits against the photo",
-  "ocrFailed": "Could not read the puzzle, type it in"
+  "ocrFailed": "Could not read the puzzle: frame a single grid, straight on, or type it in"
 }

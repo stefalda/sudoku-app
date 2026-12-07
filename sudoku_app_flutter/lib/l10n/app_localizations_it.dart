@@ -126,5 +126,6 @@ class AppLocalizationsIt extends AppLocalizations {
       'Controlla le cifre riconosciute confrontandole con la foto';
 
   @override
-  String get ocrFailed => 'Non riesco a leggere lo schema, inseriscilo a mano';
+  String get ocrFailed =>
+      'Non riesco a leggere lo schema: inquadra un solo schema, dritto, oppure inseriscilo a mano';
 }

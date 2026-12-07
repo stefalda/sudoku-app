@@ -50,9 +50,12 @@ on the next launch (`shared_preferences`).
   review, with the photo still on screen; on desktop the photo is a reference
   only. The puzzle is checked with qqwing and must be solvable with a unique
   solution.
-  OCR assumes a roughly frontal photo where the grid fills the frame; the
-  digits are clustered into nine rows and columns, so a badly skewed photo
-  gives up instead of guessing.
+  OCR works when a single grid is framed straight on: on the sample photos a
+  cropped, frontal grid is read exactly, a tilted one only partially (check the
+  digits against the photo), and a page with several grids is refused. The
+  digits are clustered into nine rows and columns on-device with ML Kit.
+  `integration_test/ocr_test.dart` runs the pipeline on photos pushed to
+  `/sdcard/Android/data/com.sfalda.sudoku/files/examples/` for tuning.
 - Leaderboard: every completed game is recorded with level, errors, hints and
   the playing time. Abandoned games are not recorded. Time is counted only
   while a game is in progress and the app is in the foreground, so locking the

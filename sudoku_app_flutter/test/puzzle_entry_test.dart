@@ -204,7 +204,12 @@ void main() {
     await tester.tap(find.text('Gallery'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Could not read the puzzle, type it in'), findsOneWidget);
+    expect(
+      find.text(
+        'Could not read the puzzle: frame a single grid, straight on, or type it in',
+      ),
+      findsOneWidget,
+    );
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('puzzle-cell-0-0')),

@@ -124,5 +124,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ocrReview => 'Check the recognised digits against the photo';
 
   @override
-  String get ocrFailed => 'Could not read the puzzle, type it in';
+  String get ocrFailed =>
+      'Could not read the puzzle: frame a single grid, straight on, or type it in';
 }

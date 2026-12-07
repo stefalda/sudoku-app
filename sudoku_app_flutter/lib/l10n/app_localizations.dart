@@ -329,7 +329,7 @@ abstract class AppLocalizations {
   /// No description provided for @ocrFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not read the puzzle, type it in'**
+  /// **'Could not read the puzzle: frame a single grid, straight on, or type it in'**
   String get ocrFailed;
 }
 
