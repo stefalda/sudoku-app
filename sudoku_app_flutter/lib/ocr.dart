@@ -90,9 +90,9 @@ List<int>? gridFromTokens(List<OcrToken> tokens) {
   final extracted = _digitsFromTokens(tokens);
   final digits = extracted.digits;
   if (digits.length < 17) return null;
-  // When most digits come out of merged tokens the reading is a guess: that is
-  // what a grid filled in by hand looks like to the recogniser. Refuse it.
-  if (extracted.merged > digits.length * 0.5) return null;
+  // Short merges ("42") are normal on printed grids; a page filled in by hand
+  // gives mostly longer ones ("738", "1376"), where the split is a guess.
+  if (extracted.longMerged > digits.length * 0.4) return null;
   final fit = bestFitFor(tokens);
   if (fit == null || fit.placed < 17 || fit.cost > _maxCost) return null;
   return fit.grid;
@@ -108,16 +108,20 @@ const double _maxCost = 0.35;
 ({List<int> grid, int placed, double cost, double tilt})? bestFitFor(
   List<OcrToken> tokens,
 ) {
-  final digits = _digitsFromTokens(tokens).digits;
+  final extracted = _digitsFromTokens(tokens);
+  final digits = extracted.digits;
   if (digits.length < 17) return null;
+  // Short merges ("42") are normal on printed grids; a page filled in by hand
+  // gives mostly longer ones ("738", "1376"), where the split is a guess.
+  if (extracted.longMerged > digits.length * 0.4) return null;
   return _bestFit(digits);
 }
 
-({List<(int, Offset)> digits, int merged}) _digitsFromTokens(
+({List<(int, Offset)> digits, int longMerged}) _digitsFromTokens(
   List<OcrToken> tokens,
 ) {
   final digits = <(int, Offset)>[];
-  var merged = 0;
+  var longMerged = 0;
   for (final token in tokens) {
     final text = _digitsOf(token);
     if (text.isEmpty) continue;
@@ -127,9 +131,10 @@ const double _maxCost = 0.35;
       continue;
     }
     if (box == null || box.width <= 0) continue;
-    // Several digits in one token: spread them over the box they occupy, the
-    // lattice check will drop the ones that do not fit.
-    merged += text.length;
+    // A recogniser that glues a whole row (or a line of prose) into one token
+    // cannot be trusted: keep short merges ("42", "426"), drop the rest.
+    if (text.length > 4) continue;
+    if (text.length > 2) longMerged += text.length;
     final step = box.width / text.length;
     for (int i = 0; i < text.length; i++) {
       digits.add((
@@ -138,7 +143,7 @@ const double _maxCost = 0.35;
       ));
     }
   }
-  return (digits: digits, merged: merged);
+  return (digits: digits, longMerged: longMerged);
 }
 
 ({List<int> grid, int placed, double cost, double tilt})? _bestFit(
