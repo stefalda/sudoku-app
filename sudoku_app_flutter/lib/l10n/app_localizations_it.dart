@@ -324,4 +324,64 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get sosSwordfishTitle => 'Swordfish';
+
+  @override
+  String get sosSkyscraperTitle => 'Skyscraper';
+
+  @override
+  String sosSkyscraperText(int value, String first, String second, int count) {
+    return 'Skyscraper sul $value: nella $first e nella $second ha due posti e ne condividono uno, quindi va eliminato dalle celle che vedono entrambe le estremità libere ($count celle).';
+  }
+
+  @override
+  String get sosEmptyRectangleTitle => 'Rettangolo vuoto';
+
+  @override
+  String sosEmptyRectangleText(int value, String box, int count) {
+    return 'Rettangolo vuoto sul $value nel $box: insieme alle coppie della sua riga e colonna va eliminato da $count celle.';
+  }
+
+  @override
+  String get sosWWingTitle => 'W-Wing';
+
+  @override
+  String sosWWingText(
+    String first,
+    String second,
+    String digits,
+    int value,
+    int removed,
+    int count,
+  ) {
+    return 'W-Wing: le celle $first e $second contengono entrambe $digits, collegate dalla coppia del $value; il $removed va eliminato da $count celle che vedono entrambe.';
+  }
+
+  @override
+  String get sosColoringTitle => 'Colorazione semplice';
+
+  @override
+  String sosColoringText(int value, int count) {
+    return 'Colorazione semplice sul $value: la catena di $count celle mostra che un colore non può essere vero, quindi elimina il $value da quelle celle.';
+  }
+
+  @override
+  String get sosUniqueRectangleTitle => 'Rettangolo unico';
+
+  @override
+  String sosUniqueRectangleText(
+    String digits,
+    String cells,
+    String removed,
+    String target,
+  ) {
+    return 'Rettangolo unico su $digits: le celle $cells permetterebbero due soluzioni, quindi $removed non può stare in $target.';
+  }
+
+  @override
+  String get sosXYChainTitle => 'XY-Chain';
+
+  @override
+  String sosXYChainText(int value, String cells, int count) {
+    return 'XY-Chain sul $value: la catena $cells collega le due estremità, quindi il $value va eliminato da $count celle che vedono entrambe.';
+  }
 }

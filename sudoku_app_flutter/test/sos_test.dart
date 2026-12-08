@@ -187,4 +187,110 @@ void main() {
     expect(hint.lines, [0, 3, 6]);
     expect(hint.eliminations.map((e) => (e.row, e.col)), contains((8, 1)));
   });
+
+  test('Skyscraper removes the digit from the cells seeing both tops', () {
+    final values = List<int>.filled(81, 0);
+    final candidates = emptyCandidates();
+    // Digit 4: rows 0 and 1 have two positions each and share column 1; the
+    // two tops are both in box 1, so a candidate there sees both.
+    for (final (row, col) in [(0, 1), (0, 3), (1, 1), (1, 5), (2, 4)]) {
+      candidates[row * 9 + col] = {4};
+    }
+
+    final hint = skyscraperFor(candidates, values);
+    expect(hint, isNotNull);
+    expect(hint!.value, 4);
+    expect(hint.byRows, isTrue);
+    expect(hint.eliminations.map((e) => (e.row, e.col)), contains((2, 4)));
+  });
+
+  test('Empty rectangle', () {
+    final values = List<int>.filled(81, 0);
+    final candidates = emptyCandidates();
+    // In box 0 the 8 sits on row 1 and column 2 (an L); row 1 and column 2
+    // have conjugate pairs reaching outside the box.
+    candidates[9 + 2] = {8}; // row 1, col 2 (the L)
+    candidates[2 * 9 + 1] = {8}; // row 2, col 1 (the L)
+    candidates[9 + 5] = {8}; // row 1, col 5: the pair of row 1
+    candidates[6 * 9 + 2] = {8}; // row 6, col 2: the pair of column 2
+    candidates[6 * 9 + 5] = {8}; // row 6, col 5: the cell to clear
+
+    final hint = emptyRectangleFor(candidates, values);
+    expect(hint, isNotNull);
+    expect(hint!.value, 8);
+    expect(hint.boxIndex, 0);
+    expect((hint.row, hint.col), (1, 2));
+    expect(hint.eliminations.single.row, 6);
+    expect(hint.eliminations.single.col, 5);
+    expect(hint.eliminations.single.value, 8);
+  });
+
+  test('W-Wing', () {
+    final values = List<int>.filled(81, 0);
+    final candidates = emptyCandidates();
+    // Two {3,7} cells that do not see each other, linked by the pair of 3 in
+    // column 1: R1C1 and R9C1.
+    candidates[0] = {3, 7}; // R1C1
+    candidates[80] = {3, 7}; // R9C9
+    candidates[72] = {3, 9}; // R9C1, the other end of the pair on 3
+    candidates[8] = {7}; // R1C9: sees both {3,7} cells, so its 7 can go
+
+    final hint = wWingFor(candidates, values);
+    expect(hint, isNotNull);
+    expect(hint!.digits, [3, 7]);
+    expect(hint.removed, 7);
+    expect(hint.eliminations.map((e) => (e.row, e.col)), contains((0, 8)));
+  });
+
+  test('Simple coloring removes the impossible colour', () {
+    final values = List<int>.filled(81, 0);
+    final candidates = emptyCandidates();
+    // Chain on 2: R1C1 - R5C1 (column 1) - R5C5 (row 5) - R1C5 (column 5).
+    // R1C9 sees both colours in row 1, so its 2 can go.
+    for (final index in [0, 36, 40, 4, 8]) {
+      candidates[index] = {2};
+    }
+
+    final hint = coloringFor(candidates, values);
+    expect(hint, isNotNull);
+    expect(hint!.value, 2);
+    expect(hint.chain, containsAll([0, 36, 40, 4]));
+    expect(hint.eliminations.map((e) => (e.row, e.col)), contains((0, 8)));
+  });
+
+  test('Unique rectangle removes the pair from the fourth corner', () {
+    final values = List<int>.filled(81, 0);
+    final candidates = emptyCandidates();
+    // Rectangle R1C1, R1C4, R4C1, R4C4 across two boxes; three corners are
+    // {1,6}, the fourth has an extra candidate.
+    // Rectangle R1C1, R1C4, R2C1, R2C4: same band, two stacks.
+    for (final index in [0, 3, 9]) {
+      candidates[index] = {1, 6};
+    }
+    candidates[12] = {1, 6, 9};
+
+    final hint = uniqueRectangleFor(candidates, values);
+    expect(hint, isNotNull);
+    expect(hint!.digits, [1, 6]);
+    expect(hint.target, 12);
+    expect(hint.eliminations, contains(const SosElimination(1, 3, 1)));
+    expect(hint.eliminations, contains(const SosElimination(1, 3, 6)));
+  });
+
+  test('XY-Chain links two bivalue cells', () {
+    final values = List<int>.filled(81, 0);
+    final candidates = emptyCandidates();
+    // Start {1,2} at R1C1, middle {2,3} at R1C5, end {3,1} at R5C5, and a cell
+    // that sees both ends.
+    candidates[0] = {1, 2};
+    candidates[4] = {2, 3};
+    candidates[40] = {1, 3};
+    candidates[36] = {1, 2, 3}; // R5C1 sees R1C1 and R5C5
+
+    final hint = xyChainFor(candidates, values);
+    expect(hint, isNotNull);
+    expect(hint!.value, 1);
+    expect(hint.chain.length, greaterThanOrEqualTo(2));
+    expect(hint.eliminations.map((e) => (e.row, e.col)), contains((4, 0)));
+  });
 }

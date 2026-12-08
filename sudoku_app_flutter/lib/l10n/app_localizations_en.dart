@@ -322,4 +322,64 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sosSwordfishTitle => 'Swordfish';
+
+  @override
+  String get sosSkyscraperTitle => 'Skyscraper';
+
+  @override
+  String sosSkyscraperText(int value, String first, String second, int count) {
+    return 'Skyscraper on $value: in $first and $second it has two places and they share one, so it can be removed from the cells that see both free ends ($count cells).';
+  }
+
+  @override
+  String get sosEmptyRectangleTitle => 'Empty rectangle';
+
+  @override
+  String sosEmptyRectangleText(int value, String box, int count) {
+    return 'Empty rectangle on $value in $box: with the pairs on its row and column it can be removed from $count cells.';
+  }
+
+  @override
+  String get sosWWingTitle => 'W-Wing';
+
+  @override
+  String sosWWingText(
+    String first,
+    String second,
+    String digits,
+    int value,
+    int removed,
+    int count,
+  ) {
+    return 'W-Wing: cells $first and $second both hold $digits, linked by the pair of $value; $removed can be removed from $count cells that see both.';
+  }
+
+  @override
+  String get sosColoringTitle => 'Simple coloring';
+
+  @override
+  String sosColoringText(int value, int count) {
+    return 'Simple coloring on $value: the chain of $count cells shows that one colour cannot be true, so remove $value from those cells.';
+  }
+
+  @override
+  String get sosUniqueRectangleTitle => 'Unique rectangle';
+
+  @override
+  String sosUniqueRectangleText(
+    String digits,
+    String cells,
+    String removed,
+    String target,
+  ) {
+    return 'Unique rectangle on $digits: the cells $cells would allow two solutions, so $removed cannot be in $target.';
+  }
+
+  @override
+  String get sosXYChainTitle => 'XY-Chain';
+
+  @override
+  String sosXYChainText(int value, String cells, int count) {
+    return 'XY-Chain on $value: the chain $cells links its two ends, so $value can be removed from $count cells that see both.';
+  }
 }

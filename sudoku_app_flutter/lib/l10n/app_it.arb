@@ -314,5 +314,107 @@
         "type": "String"
       }
     }
+  },
+  "sosSkyscraperTitle": "Skyscraper",
+  "sosSkyscraperText": "Skyscraper sul {value}: nella {first} e nella {second} ha due posti e ne condividono uno, quindi va eliminato dalle celle che vedono entrambe le estremità libere ({count} celle).",
+  "sosEmptyRectangleTitle": "Rettangolo vuoto",
+  "sosEmptyRectangleText": "Rettangolo vuoto sul {value} nel {box}: insieme alle coppie della sua riga e colonna va eliminato da {count} celle.",
+  "sosWWingTitle": "W-Wing",
+  "sosWWingText": "W-Wing: le celle {first} e {second} contengono entrambe {digits}, collegate dalla coppia del {value}; il {removed} va eliminato da {count} celle che vedono entrambe.",
+  "sosColoringTitle": "Colorazione semplice",
+  "sosColoringText": "Colorazione semplice sul {value}: la catena di {count} celle mostra che un colore non può essere vero, quindi elimina il {value} da quelle celle.",
+  "sosUniqueRectangleTitle": "Rettangolo unico",
+  "sosUniqueRectangleText": "Rettangolo unico su {digits}: le celle {cells} permetterebbero due soluzioni, quindi {removed} non può stare in {target}.",
+  "sosXYChainTitle": "XY-Chain",
+  "sosXYChainText": "XY-Chain sul {value}: la catena {cells} collega le due estremità, quindi il {value} va eliminato da {count} celle che vedono entrambe.",
+  "@sosSkyscraperText": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      },
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@sosEmptyRectangleText": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      },
+      "box": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@sosWWingText": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      },
+      "digits": {
+        "type": "String"
+      },
+      "value": {
+        "type": "int"
+      },
+      "removed": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@sosColoringText": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@sosUniqueRectangleText": {
+    "placeholders": {
+      "digits": {
+        "type": "String"
+      },
+      "cells": {
+        "type": "String"
+      },
+      "removed": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "@sosXYChainText": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      },
+      "cells": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

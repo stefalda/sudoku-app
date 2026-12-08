@@ -52,7 +52,8 @@ on the next launch (`shared_preferences`).
   those cells, highlighting them. It never fills or solves anything. Techniques
   implemented, simplest first: naked single, hidden single, locked candidates
   (pointing and claiming), naked pair, hidden pair, naked triple, hidden triple,
-  X-Wing, XY-Wing, Swordfish.
+  X-Wing, XY-Wing, Swordfish, Skyscraper, Empty Rectangle, W-Wing, Simple
+  Coloring, Unique Rectangle, XY-Chain.
   Every hint carries the pattern cells, the eliminations and, where the
   technique places a digit, the placement, so new techniques only need a
   detector and a text.

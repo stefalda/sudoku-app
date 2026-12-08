@@ -10,6 +10,8 @@
 
 import 'package:flutter/foundation.dart';
 
+part 'sos_advanced.dart';
+
 /// What SOS found on the current grid. It never fills a cell: it names the
 /// technique and the cells, so the player makes the move.
 ///
@@ -62,6 +64,12 @@ enum SosTechnique {
   xWing,
   xyWing,
   swordfish,
+  skyscraper,
+  emptyRectangle,
+  wWing,
+  simpleColoring,
+  uniqueRectangle,
+  xyChain,
 }
 
 enum SosUnit { row, column, box }
@@ -275,7 +283,13 @@ SosHint? findHint(List<int> values) {
       subsetFor(candidates, values) ??
       xWingFor(candidates, values) ??
       xyWingFor(candidates, values) ??
-      swordfishFor(candidates, values);
+      swordfishFor(candidates, values) ??
+      skyscraperFor(candidates, values) ??
+      emptyRectangleFor(candidates, values) ??
+      wWingFor(candidates, values) ??
+      coloringFor(candidates, values) ??
+      uniqueRectangleFor(candidates, values) ??
+      xyChainFor(candidates, values);
 }
 
 @visibleForTesting
@@ -565,7 +579,7 @@ SosXYWing? xyWingFor(List<Set<int>> candidates, List<int> values) {
     final pincersB = <int>[];
     for (final other in bivalue) {
       if (other == pivot) continue;
-      if (!_sees(pivot, other)) continue;
+      if (!sees(pivot, other)) continue;
       final valuesOther = candidates[other];
       if (valuesOther.contains(a) && !valuesOther.contains(b)) {
         pincersA.add(other);
@@ -587,8 +601,8 @@ SosXYWing? xyWingFor(List<Set<int>> candidates, List<int> values) {
                 index != second &&
                 index != pivot &&
                 candidates[index].contains(removed) &&
-                _sees(first, index) &&
-                _sees(second, index))
+                sees(first, index) &&
+                sees(second, index))
               SosElimination(index ~/ 9, index % 9, removed),
         ];
         if (eliminations.isEmpty) continue;
@@ -681,7 +695,8 @@ List<int> _unitCells(SosUnit unit, int index) {
 int _boxOf(int index) => (index ~/ 9 ~/ 3) * 3 + (index % 9 ~/ 3);
 
 /// True when the two cells share a row, a column or a box.
-bool _sees(int first, int second) =>
+@visibleForTesting
+bool sees(int first, int second) =>
     first ~/ 9 == second ~/ 9 ||
     first % 9 == second % 9 ||
     _boxOf(first) == _boxOf(second);

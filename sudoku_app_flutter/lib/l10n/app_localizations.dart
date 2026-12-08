@@ -626,6 +626,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Swordfish'**
   String get sosSwordfishTitle;
+
+  /// No description provided for @sosSkyscraperTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Skyscraper'**
+  String get sosSkyscraperTitle;
+
+  /// No description provided for @sosSkyscraperText.
+  ///
+  /// In en, this message translates to:
+  /// **'Skyscraper on {value}: in {first} and {second} it has two places and they share one, so it can be removed from the cells that see both free ends ({count} cells).'**
+  String sosSkyscraperText(int value, String first, String second, int count);
+
+  /// No description provided for @sosEmptyRectangleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty rectangle'**
+  String get sosEmptyRectangleTitle;
+
+  /// No description provided for @sosEmptyRectangleText.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty rectangle on {value} in {box}: with the pairs on its row and column it can be removed from {count} cells.'**
+  String sosEmptyRectangleText(int value, String box, int count);
+
+  /// No description provided for @sosWWingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'W-Wing'**
+  String get sosWWingTitle;
+
+  /// No description provided for @sosWWingText.
+  ///
+  /// In en, this message translates to:
+  /// **'W-Wing: cells {first} and {second} both hold {digits}, linked by the pair of {value}; {removed} can be removed from {count} cells that see both.'**
+  String sosWWingText(
+    String first,
+    String second,
+    String digits,
+    int value,
+    int removed,
+    int count,
+  );
+
+  /// No description provided for @sosColoringTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple coloring'**
+  String get sosColoringTitle;
+
+  /// No description provided for @sosColoringText.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple coloring on {value}: the chain of {count} cells shows that one colour cannot be true, so remove {value} from those cells.'**
+  String sosColoringText(int value, int count);
+
+  /// No description provided for @sosUniqueRectangleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unique rectangle'**
+  String get sosUniqueRectangleTitle;
+
+  /// No description provided for @sosUniqueRectangleText.
+  ///
+  /// In en, this message translates to:
+  /// **'Unique rectangle on {digits}: the cells {cells} would allow two solutions, so {removed} cannot be in {target}.'**
+  String sosUniqueRectangleText(
+    String digits,
+    String cells,
+    String removed,
+    String target,
+  );
+
+  /// No description provided for @sosXYChainTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'XY-Chain'**
+  String get sosXYChainTitle;
+
+  /// No description provided for @sosXYChainText.
+  ///
+  /// In en, this message translates to:
+  /// **'XY-Chain on {value}: the chain {cells} links its two ends, so {value} can be removed from {count} cells that see both.'**
+  String sosXYChainText(int value, String cells, int count);
 }
 
 class _AppLocalizationsDelegate

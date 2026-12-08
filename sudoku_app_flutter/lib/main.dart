@@ -339,6 +339,12 @@ class _GameScreenState extends State<GameScreen> {
         SosTechnique.xWing => l10n.sosXWing,
         SosTechnique.xyWing => l10n.sosXYWingTitle,
         SosTechnique.swordfish => l10n.sosSwordfishTitle,
+        SosTechnique.skyscraper => l10n.sosSkyscraperTitle,
+        SosTechnique.emptyRectangle => l10n.sosEmptyRectangleTitle,
+        SosTechnique.wWing => l10n.sosWWingTitle,
+        SosTechnique.simpleColoring => l10n.sosColoringTitle,
+        SosTechnique.uniqueRectangle => l10n.sosUniqueRectangleTitle,
+        SosTechnique.xyChain => l10n.sosXYChainTitle,
       };
 
   String _describe(SosHint? hint, AppLocalizations l10n) {
@@ -459,6 +465,64 @@ class _GameScreenState extends State<GameScreen> {
           value,
           eliminations.length,
           lines.map((line) => line + 1).join(', '),
+        );
+      case SosSkyscraper(
+        :final value,
+        :final first,
+        :final second,
+        :final eliminations,
+        :final byRows,
+      ):
+        return l10n.sosSkyscraperText(
+          value,
+          byRows ? l10n.sosUnitRow(first + 1) : l10n.sosUnitColumn(first + 1),
+          byRows ? l10n.sosUnitRow(second + 1) : l10n.sosUnitColumn(second + 1),
+          eliminations.length,
+        );
+      case SosEmptyRectangle(
+        :final value,
+        :final boxIndex,
+        :final eliminations,
+      ):
+        return l10n.sosEmptyRectangleText(
+          value,
+          l10n.sosUnitBox(boxIndex + 1),
+          eliminations.length,
+        );
+      case SosWWing(
+        :final first,
+        :final second,
+        :final digits,
+        :final removed,
+        :final eliminations,
+      ):
+        return l10n.sosWWingText(
+          _cell(first),
+          _cell(second),
+          _digits(digits),
+          digits.firstWhere((digit) => digit != removed),
+          removed,
+          eliminations.length,
+        );
+      case SosColoring(:final value, :final chain):
+        return l10n.sosColoringText(value, chain.length);
+      case SosUniqueRectangle(
+        :final digits,
+        :final rectangle,
+        :final target,
+        :final eliminations,
+      ):
+        return l10n.sosUniqueRectangleText(
+          _digits(digits),
+          _cells(rectangle),
+          eliminations.map((e) => e.value).toSet().join(' e '),
+          _cell(target),
+        );
+      case SosXYChain(:final value, :final chain, :final eliminations):
+        return l10n.sosXYChainText(
+          value,
+          chain.map(_cell).join(' → '),
+          eliminations.length,
         );
       case null:
         return l10n.sosNone;
