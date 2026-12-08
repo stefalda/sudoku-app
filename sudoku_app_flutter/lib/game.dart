@@ -617,6 +617,9 @@ class GameController extends ChangeNotifier {
 
   bool get canUndo => _undo.isNotEmpty;
 
+  /// The score of the game just completed, if any.
+  Score? get lastScore => _currentGameScore;
+
   /// Every filled cell agrees with the solution (no cell is named).
   bool get matchesSolution {
     for (int row = 0; row < 9; row++) {

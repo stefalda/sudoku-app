@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'confetti.dart';
+import 'completion_card.dart';
 import 'controls.dart';
 import 'game.dart';
 import 'l10n/app_localizations.dart';
@@ -19,6 +20,7 @@ import 'leaderboard.dart';
 import 'puzzle_entry.dart';
 import 'saved_games.dart';
 import 'sos.dart';
+import 'sos_panel.dart';
 import 'sudoku_grid.dart';
 
 void main() => runApp(const SudokuApp());
@@ -145,6 +147,7 @@ class GameScreen extends StatefulWidget {
 class _GameScreenState extends State<GameScreen> {
   late int _handledCompletions = widget.game.completedCount;
   bool _levelDialogOpen = false;
+  SosHint? _hint;
 
   @override
   void initState() {
@@ -162,19 +165,11 @@ class _GameScreenState extends State<GameScreen> {
     _maybeAskLevel();
     if (widget.game.completedCount <= _handledCompletions) return;
     _handledCompletions = widget.game.completedCount;
-    final l10n = AppLocalizations.of(context);
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.congratulations),
-        content: Text(l10n.sudokuCompleted),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l10n.ok),
-          ),
-        ],
-      ),
+    showCompletionCard(
+      context,
+      title: AppLocalizations.of(context).congratulations,
+      message: AppLocalizations.of(context).sudokuCompleted,
+      score: widget.game.lastScore,
     );
   }
 
@@ -288,245 +283,18 @@ class _GameScreenState extends State<GameScreen> {
 
   void _sos() {
     if (!widget.game.hasGame || widget.game.completed) return;
-    final l10n = AppLocalizations.of(context);
     final values = [
       for (final row in widget.game.grid)
         for (final cell in row) cell.value,
     ];
     final hint = findHint(values);
     widget.game.setHighlighted({...?hint?.cells});
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(hint == null ? l10n.sosTitle : _techniqueName(hint, l10n)),
-        content: Text(_describe(hint, l10n)),
-        actions: [
-          TextButton(
-            onPressed: () {
-              widget.game.setHighlighted(const <int>{});
-              Navigator.pop(context);
-            },
-            child: Text(l10n.sosClose),
-          ),
-        ],
-      ),
-    ).then((_) => widget.game.setHighlighted(const <int>{}));
+    setState(() => _hint = hint);
   }
 
-  String _cell(int index) => 'R${index ~/ 9 + 1}C${index % 9 + 1}';
-
-  String _unitName(SosUnit unit, int index, AppLocalizations l10n) =>
-      switch (unit) {
-        SosUnit.row => l10n.sosUnitRow(index + 1),
-        SosUnit.column => l10n.sosUnitColumn(index + 1),
-        SosUnit.box => l10n.sosUnitBox(index + 1),
-      };
-
-  String _cells(List<int> indexes) => indexes.map(_cell).join(', ');
-
-  String _digits(List<int> values) => values.join(' e ');
-
-  String _techniqueName(SosHint hint, AppLocalizations l10n) =>
-      switch (hint.technique) {
-        SosTechnique.nakedSingle => l10n.sosNakedSingle,
-        SosTechnique.hiddenSingle => l10n.sosHiddenSingle,
-        SosTechnique.lockedPointing ||
-        SosTechnique.lockedClaiming => l10n.sosLockedCandidates,
-        SosTechnique.nakedPair => l10n.sosNakedPairTitle,
-        SosTechnique.hiddenPair => l10n.sosHiddenPairTitle,
-        SosTechnique.nakedTriple => l10n.sosNakedTripleTitle,
-        SosTechnique.hiddenTriple => l10n.sosHiddenTripleTitle,
-        SosTechnique.xWing => l10n.sosXWing,
-        SosTechnique.xyWing => l10n.sosXYWingTitle,
-        SosTechnique.swordfish => l10n.sosSwordfishTitle,
-        SosTechnique.skyscraper => l10n.sosSkyscraperTitle,
-        SosTechnique.emptyRectangle => l10n.sosEmptyRectangleTitle,
-        SosTechnique.wWing => l10n.sosWWingTitle,
-        SosTechnique.simpleColoring => l10n.sosColoringTitle,
-        SosTechnique.uniqueRectangle => l10n.sosUniqueRectangleTitle,
-        SosTechnique.xyChain => l10n.sosXYChainTitle,
-      };
-
-  String _describe(SosHint? hint, AppLocalizations l10n) {
-    switch (hint) {
-      case SosNakedSingle(:final row, :final col, :final value):
-        return l10n.sosNakedSingleText(row + 1, col + 1, value);
-      case SosHiddenSingle(
-        :final row,
-        :final col,
-        :final value,
-        :final unit,
-        :final index,
-      ):
-        final row1 = row + 1;
-        final col1 = col + 1;
-        return switch (unit) {
-          SosUnit.row => l10n.sosHiddenSingleRowText(
-            index + 1,
-            value,
-            row1,
-            col1,
-          ),
-          SosUnit.column => l10n.sosHiddenSingleColumnText(
-            index + 1,
-            value,
-            row1,
-            col1,
-          ),
-          SosUnit.box => l10n.sosHiddenSingleBoxText(
-            index + 1,
-            value,
-            row1,
-            col1,
-          ),
-        };
-      case SosLockedCandidates(
-        :final pointing,
-        :final value,
-        :final lineUnit,
-        :final lineIndex,
-        :final boxIndex,
-        :final eliminations,
-      ):
-        final box = l10n.sosUnitBox(boxIndex + 1);
-        final line = _unitName(lineUnit, lineIndex, l10n);
-        return pointing
-            ? l10n.sosLockedPointingText(box, line, value, eliminations.length)
-            : l10n.sosLockedClaimingText(line, box, value, eliminations.length);
-      case SosSubset(
-        :final technique,
-        :final unit,
-        :final unitIndex,
-        :final values,
-        :final pattern,
-        :final eliminations,
-      ):
-        final unitName = _unitName(unit, unitIndex, l10n);
-        final naked =
-            technique == SosTechnique.nakedPair ||
-            technique == SosTechnique.nakedTriple;
-        return naked
-            ? l10n.sosNakedSubsetText(
-                eliminations.length,
-                _cells(pattern),
-                unitName,
-                _digits(values),
-              )
-            : l10n.sosHiddenSubsetText(
-                eliminations.length,
-                _cells(pattern),
-                unitName,
-                _digits(values),
-              );
-      case SosXWing(
-        :final value,
-        :final first,
-        :final second,
-        :final eliminations,
-        :final byRows,
-      ):
-        final cols = {for (final e in eliminations) e.col}.toList()..sort();
-        final rows = {for (final e in eliminations) e.row}.toList()..sort();
-        return byRows
-            ? l10n.sosXWingRowsText(
-                value,
-                first + 1,
-                second + 1,
-                cols.isNotEmpty ? cols.first + 1 : 0,
-                cols.length > 1 ? cols.last + 1 : (cols.first + 1),
-                eliminations.length,
-              )
-            : l10n.sosXWingColumnsText(
-                value,
-                first + 1,
-                second + 1,
-                rows.isNotEmpty ? rows.first + 1 : 0,
-                rows.length > 1 ? rows.last + 1 : (rows.first + 1),
-                eliminations.length,
-              );
-      case SosXYWing(
-        :final pivot,
-        :final firstPincer,
-        :final secondPincer,
-        :final pivotValues,
-        :final removed,
-        :final eliminations,
-      ):
-        return l10n.sosXYWingText(
-          removed,
-          eliminations.length,
-          _digits(pivotValues),
-          _cell(pivot),
-          _cell(firstPincer),
-          _cell(secondPincer),
-        );
-      case SosSwordfish(:final value, :final lines, :final eliminations):
-        return l10n.sosSwordfishText(
-          value,
-          eliminations.length,
-          lines.map((line) => line + 1).join(', '),
-        );
-      case SosSkyscraper(
-        :final value,
-        :final first,
-        :final second,
-        :final eliminations,
-        :final byRows,
-      ):
-        return l10n.sosSkyscraperText(
-          value,
-          byRows ? l10n.sosUnitRow(first + 1) : l10n.sosUnitColumn(first + 1),
-          byRows ? l10n.sosUnitRow(second + 1) : l10n.sosUnitColumn(second + 1),
-          eliminations.length,
-        );
-      case SosEmptyRectangle(
-        :final value,
-        :final boxIndex,
-        :final eliminations,
-      ):
-        return l10n.sosEmptyRectangleText(
-          value,
-          l10n.sosUnitBox(boxIndex + 1),
-          eliminations.length,
-        );
-      case SosWWing(
-        :final first,
-        :final second,
-        :final digits,
-        :final removed,
-        :final eliminations,
-      ):
-        return l10n.sosWWingText(
-          _cell(first),
-          _cell(second),
-          _digits(digits),
-          digits.firstWhere((digit) => digit != removed),
-          removed,
-          eliminations.length,
-        );
-      case SosColoring(:final value, :final chain):
-        return l10n.sosColoringText(value, chain.length);
-      case SosUniqueRectangle(
-        :final digits,
-        :final rectangle,
-        :final target,
-        :final eliminations,
-      ):
-        return l10n.sosUniqueRectangleText(
-          _digits(digits),
-          _cells(rectangle),
-          eliminations.map((e) => e.value).toSet().join(' e '),
-          _cell(target),
-        );
-      case SosXYChain(:final value, :final chain, :final eliminations):
-        return l10n.sosXYChainText(
-          value,
-          chain.map(_cell).join(' → '),
-          eliminations.length,
-        );
-      case null:
-        return l10n.sosNone;
-    }
+  void _closeSos() {
+    widget.game.setHighlighted(const <int>{});
+    setState(() => _hint = null);
   }
 
   void _check() {
@@ -722,6 +490,8 @@ class _GameScreenState extends State<GameScreen> {
                         ),
                 ),
               ),
+              if (_hint != null || game.highlighted.isNotEmpty)
+                SosPanel(hint: _hint, onClose: _closeSos),
               Positioned.fill(
                 child: ConfettiOverlay(trigger: game.completedCount),
               ),

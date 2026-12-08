@@ -17,6 +17,7 @@ import 'package:sudoku_app/generator.dart';
 import 'package:sudoku_app/leaderboard.dart';
 import 'package:sudoku_app/l10n/app_localizations.dart';
 import 'package:sudoku_app/main.dart';
+import 'package:sudoku_app/sos_panel.dart';
 
 const String puzzle =
     '.9..4...7..2.61.3..6..839.1274.....8.......9.......2....7......3.....86481......9';
@@ -306,13 +307,27 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('sos')));
     await tester.pumpAndSettle();
 
-    expect(find.byType(AlertDialog), findsOneWidget);
-    expect(find.text('Close'), findsOneWidget);
+    // A draggable panel, not a modal dialog: the game stays usable.
+    expect(find.byKey(const ValueKey('sos-text')), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(game.highlighted, isNotEmpty);
     final after = game.grid
         .expand((row) => row)
         .where((c) => c.value != 0)
         .length;
     expect(after, before);
+
+    // It can be moved around.
+    final panel = find.byWidgetPredicate((widget) => widget is SosPanel);
+    final start = tester.getTopLeft(panel);
+    await tester.drag(panel, const Offset(40, 60));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(panel), isNot(start));
+
+    await tester.tap(find.byKey(const ValueKey('sos-close')));
+    await tester.pumpAndSettle();
+    expect(game.highlighted, isEmpty);
+    expect(find.byKey(const ValueKey('sos-text')), findsNothing);
   });
 
   testWidgets('the check message is green when right and red when wrong', (
@@ -620,8 +635,21 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('Congratulations!'), findsOneWidget);
+    // The card also summarises the round.
+    expect(
+      find.descendant(of: find.byType(Dialog), matching: find.text('Easy')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(Dialog),
+        matching: find.text('Errors: 0'),
+      ),
+      findsOneWidget,
+    );
 
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.byKey(const ValueKey('completion-ok')));
     await tester.pumpAndSettle();
+    expect(find.text('Congratulations!'), findsNothing);
   });
 }
