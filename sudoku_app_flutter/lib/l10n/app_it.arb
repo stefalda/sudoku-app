@@ -178,5 +178,141 @@
         "type": "int"
       }
     }
+  },
+  "sosUnitRow": "riga {index}",
+  "sosUnitColumn": "colonna {index}",
+  "sosUnitBox": "settore {index}",
+  "sosLockedPointingText": "Nel {box} la cifra {value} può stare solo sulla {line}: eliminala dal resto della {line} ({count} celle).",
+  "sosLockedClaimingText": "Nella {line} la cifra {value} può stare solo dentro il {box}: eliminala dal resto del {box} ({count} celle).",
+  "sosNakedSubsetText": "Le celle {cells} nella {unit} contengono solo {digits}: eliminali dalle altre celle della {unit} ({count} celle).",
+  "sosHiddenSubsetText": "Nella {unit} le cifre {digits} possono stare solo nelle celle {cells}: elimina gli altri candidati da quelle celle ({count} celle).",
+  "sosXYWingText": "XY-Wing: il pivot {pivot} contiene {digits}, {first} e {second} lo completano, quindi {value} va eliminato da {count} celle che vedono entrambi.",
+  "sosSwordfishText": "Swordfish sul {value}: sta solo in tre linee {lines}, quindi va eliminato da quelle linee altrove ({count} celle).",
+  "sosLockedCandidates": "Candidati bloccati",
+  "sosNakedPairTitle": "Coppia nuda",
+  "sosHiddenPairTitle": "Coppia nascosta",
+  "sosNakedTripleTitle": "Terzetto nudo",
+  "sosHiddenTripleTitle": "Terzetto nascosto",
+  "sosXYWingTitle": "XY-Wing",
+  "sosSwordfishTitle": "Swordfish",
+  "@sosUnitRow": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "@sosUnitColumn": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "@sosUnitBox": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "@sosLockedPointingText": {
+    "placeholders": {
+      "box": {
+        "type": "String"
+      },
+      "line": {
+        "type": "String"
+      },
+      "value": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@sosLockedClaimingText": {
+    "placeholders": {
+      "box": {
+        "type": "String"
+      },
+      "line": {
+        "type": "String"
+      },
+      "value": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@sosNakedSubsetText": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "cells": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "digits": {
+        "type": "String"
+      }
+    }
+  },
+  "@sosHiddenSubsetText": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "cells": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "digits": {
+        "type": "String"
+      }
+    }
+  },
+  "@sosXYWingText": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      },
+      "digits": {
+        "type": "String"
+      },
+      "pivot": {
+        "type": "String"
+      },
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "@sosSwordfishText": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      },
+      "lines": {
+        "type": "String"
+      }
+    }
   }
 }

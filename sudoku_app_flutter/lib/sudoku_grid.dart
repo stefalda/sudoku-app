@@ -91,7 +91,9 @@ class _CellTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final cell = game.grid[row][col];
-    final background = _isSelected
+    final background = game.highlighted.contains(row * 9 + col)
+        ? colors.tertiaryContainer
+        : _isSelected
         ? colors.primaryContainer
         : _isInLine
         ? colors.surfaceContainerHighest

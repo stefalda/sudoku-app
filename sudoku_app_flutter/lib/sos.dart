@@ -10,23 +10,77 @@
 
 import 'package:flutter/foundation.dart';
 
-/// What the SOS found on the current grid. It never fills a cell: it names the
+/// What SOS found on the current grid. It never fills a cell: it names the
 /// technique and the cells, so the player makes the move.
+///
+/// Every hint carries the pattern cells (to highlight), the candidates it
+/// removes and, when the technique places a digit, the placement.
 sealed class SosHint {
   const SosHint();
+
+  SosTechnique get technique;
+
+  /// Board indices involved in the pattern, for highlighting.
+  List<int> get cells;
+
+  List<SosElimination> get eliminations => const [];
+
+  /// Row, column and digit the technique lets the player place, if any.
+  ({int row, int col, int value})? get placement => null;
+}
+
+class SosElimination {
+  const SosElimination(this.row, this.col, this.value);
+  final int row;
+  final int col;
+  final int value;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SosElimination &&
+      other.row == row &&
+      other.col == col &&
+      other.value == value;
+
+  @override
+  int get hashCode => Object.hash(row, col, value);
+
+  @override
+  String toString() => 'R${row + 1}C${col + 1}=$value';
+}
+
+/// Ordered from the simplest technique SOS knows.
+enum SosTechnique {
+  nakedSingle,
+  hiddenSingle,
+  lockedPointing,
+  lockedClaiming,
+  nakedPair,
+  hiddenPair,
+  nakedTriple,
+  hiddenTriple,
+  xWing,
+  xyWing,
+  swordfish,
 }
 
 enum SosUnit { row, column, box }
 
-/// A cell with a single candidate.
 class SosNakedSingle extends SosHint {
   const SosNakedSingle(this.row, this.col, this.value);
   final int row;
   final int col;
   final int value;
+
+  @override
+  SosTechnique get technique => SosTechnique.nakedSingle;
+  @override
+  List<int> get cells => [row * 9 + col];
+  @override
+  ({int row, int col, int value}) get placement =>
+      (row: row, col: col, value: value);
 }
 
-/// A digit that fits in only one cell of a row, column or box.
 class SosHiddenSingle extends SosHint {
   const SosHiddenSingle(this.row, this.col, this.value, this.unit, this.index);
   final int row;
@@ -36,33 +90,153 @@ class SosHiddenSingle extends SosHint {
 
   /// 0 based index of the unit (row, column or box).
   final int index;
+
+  @override
+  SosTechnique get technique => SosTechnique.hiddenSingle;
+  @override
+  List<int> get cells => [row * 9 + col];
+  @override
+  ({int row, int col, int value}) get placement =>
+      (row: row, col: col, value: value);
 }
 
-/// A digit that forms an X-Wing, and the candidates it removes.
+/// Locked candidates: a digit confined to a box inside one line (pointing) or
+/// to a line inside one box (claiming).
+class SosLockedCandidates extends SosHint {
+  const SosLockedCandidates({
+    required this.pointing,
+    required this.value,
+    required this.lineUnit,
+    required this.lineIndex,
+    required this.boxIndex,
+    required this.pattern,
+    required this.eliminations,
+  });
+
+  final bool pointing;
+  final int value;
+
+  /// The line the digit is confined to (row or column), both for pointing and
+  /// for claiming.
+  final SosUnit lineUnit;
+  final int lineIndex;
+  final int boxIndex;
+  final List<int> pattern;
+
+  @override
+  final List<SosElimination> eliminations;
+
+  @override
+  SosTechnique get technique =>
+      pointing ? SosTechnique.lockedPointing : SosTechnique.lockedClaiming;
+  @override
+  List<int> get cells => pattern;
+}
+
+/// A naked or hidden pair/triple in one unit.
+class SosSubset extends SosHint {
+  const SosSubset({
+    required this.technique,
+    required this.unit,
+    required this.unitIndex,
+    required this.values,
+    required this.pattern,
+    required this.eliminations,
+  });
+
+  @override
+  final SosTechnique technique;
+  final SosUnit unit;
+  final int unitIndex;
+  final List<int> values;
+  final List<int> pattern;
+
+  @override
+  final List<SosElimination> eliminations;
+
+  @override
+  List<int> get cells => pattern;
+}
+
 class SosXWing extends SosHint {
   const SosXWing(
     this.value,
     this.first,
     this.second,
-    this.eliminations, {
+    this.pattern,
+    this._eliminations, {
     required this.byRows,
   });
 
   final int value;
-
-  /// The two rows (or columns) of the pattern.
   final int first;
   final int second;
-
-  /// Cells (row, col) where the digit can be removed.
-  final List<(int, int)> eliminations;
+  final List<int> pattern;
+  final List<SosElimination> _eliminations;
 
   /// True when the pattern is on rows (eliminate in columns).
   final bool byRows;
+
+  @override
+  SosTechnique get technique => SosTechnique.xWing;
+  @override
+  List<SosElimination> get eliminations => _eliminations;
+  @override
+  List<int> get cells => pattern;
 }
 
-/// The techniques SOS knows, simplest first.
-enum SosTechnique { nakedSingle, hiddenSingle, xWing }
+/// Three bivalue cells: pivot AB, pincers AC and BC.
+class SosXYWing extends SosHint {
+  const SosXYWing({
+    required this.pivot,
+    required this.firstPincer,
+    required this.secondPincer,
+    required this.pivotValues,
+    required this.removed,
+    required this.eliminations,
+  });
+
+  final int pivot;
+  final int firstPincer;
+  final int secondPincer;
+  final List<int> pivotValues;
+
+  /// The digit that can be removed from cells seeing both pincers.
+  final int removed;
+
+  @override
+  final List<SosElimination> eliminations;
+
+  @override
+  SosTechnique get technique => SosTechnique.xyWing;
+  @override
+  List<int> get cells => [pivot, firstPincer, secondPincer];
+}
+
+class SosSwordfish extends SosHint {
+  const SosSwordfish({
+    required this.value,
+    required this.lines,
+    required this.pattern,
+    required this.eliminations,
+    required this.byRows,
+  });
+
+  final int value;
+  final List<int> lines;
+  final List<int> pattern;
+
+  @override
+  final List<SosElimination> eliminations;
+
+  /// True when the three lines are rows (eliminate in columns).
+  final bool byRows;
+
+  @override
+  SosTechnique get technique => SosTechnique.swordfish;
+  @override
+  List<int> get cells => pattern;
+}
 
 /// Candidates of every cell: the digits not already used in its row, column and
 /// box. Filled cells get an empty set.
@@ -93,11 +267,16 @@ List<Set<int>> candidatesFor(List<int> values) {
 }
 
 /// The first technique that applies, from the simplest one.
-SosHint? findHint(List<int> values) =>
-    nakedSingleFrom(values) ?? hiddenSingleFrom(values) ?? xWingFrom(values);
-
-SosHint? nakedSingleFrom(List<int> values) =>
-    nakedSingleFor(candidatesFor(values), values);
+SosHint? findHint(List<int> values) {
+  final candidates = candidatesFor(values);
+  return nakedSingleFor(candidates, values) ??
+      hiddenSingleFor(candidates, values) ??
+      lockedCandidatesFor(candidates, values) ??
+      subsetFor(candidates, values) ??
+      xWingFor(candidates, values) ??
+      xyWingFor(candidates, values) ??
+      swordfishFor(candidates, values);
+}
 
 @visibleForTesting
 SosHint? nakedSingleFor(List<Set<int>> candidates, List<int> values) {
@@ -110,9 +289,6 @@ SosHint? nakedSingleFor(List<Set<int>> candidates, List<int> values) {
   return null;
 }
 
-SosHint? hiddenSingleFrom(List<int> values) =>
-    hiddenSingleFor(candidatesFor(values), values);
-
 @visibleForTesting
 SosHint? hiddenSingleFor(List<Set<int>> candidates, List<int> values) {
   for (final unit in SosUnit.values) {
@@ -120,7 +296,7 @@ SosHint? hiddenSingleFor(List<Set<int>> candidates, List<int> values) {
       for (int value = 1; value <= 9; value++) {
         int? found;
         var count = 0;
-        for (final cell in _unitCells(unit, index)) {
+        for (final cell in unitCellsFor(unit, index)) {
           if (values[cell] != 0) continue;
           if (!candidates[cell].contains(value)) continue;
           count++;
@@ -135,14 +311,195 @@ SosHint? hiddenSingleFor(List<Set<int>> candidates, List<int> values) {
   return null;
 }
 
-SosXWing? xWingFrom(List<int> values) =>
-    xWingFor(candidatesFor(values), values);
+@visibleForTesting
+SosHint? lockedCandidatesFor(List<Set<int>> candidates, List<int> values) {
+  // Pointing: inside a box a digit is confined to one row or column.
+  for (int box = 0; box < 9; box++) {
+    final boxCells = unitCellsFor(SosUnit.box, box);
+    for (int value = 1; value <= 9; value++) {
+      final positions = [
+        for (final cell in boxCells)
+          if (values[cell] == 0 && candidates[cell].contains(value)) cell,
+      ];
+      if (positions.length < 2) continue;
+      final rows = {for (final cell in positions) cell ~/ 9};
+      final cols = {for (final cell in positions) cell % 9};
+      if (rows.length == 1) {
+        final row = rows.first;
+        final eliminations = [
+          for (int col = 0; col < 9; col++)
+            if (col ~/ 3 != box % 3 &&
+                values[row * 9 + col] == 0 &&
+                candidates[row * 9 + col].contains(value))
+              SosElimination(row, col, value),
+        ];
+        if (eliminations.isNotEmpty) {
+          return SosLockedCandidates(
+            pointing: true,
+            value: value,
+            lineUnit: SosUnit.row,
+            lineIndex: row,
+            boxIndex: box,
+            pattern: positions,
+            eliminations: eliminations,
+          );
+        }
+      }
+      if (cols.length == 1) {
+        final col = cols.first;
+        final eliminations = [
+          for (int row = 0; row < 9; row++)
+            if (row ~/ 3 != box ~/ 3 &&
+                values[row * 9 + col] == 0 &&
+                candidates[row * 9 + col].contains(value))
+              SosElimination(row, col, value),
+        ];
+        if (eliminations.isNotEmpty) {
+          return SosLockedCandidates(
+            pointing: true,
+            value: value,
+            lineUnit: SosUnit.column,
+            lineIndex: col,
+            boxIndex: box,
+            pattern: positions,
+            eliminations: eliminations,
+          );
+        }
+      }
+    }
+  }
+
+  // Claiming: inside a row or column a digit is confined to one box.
+  for (final unit in [SosUnit.row, SosUnit.column]) {
+    for (int index = 0; index < 9; index++) {
+      final unitCells = unitCellsFor(unit, index);
+      for (int value = 1; value <= 9; value++) {
+        final positions = [
+          for (final cell in unitCells)
+            if (values[cell] == 0 && candidates[cell].contains(value)) cell,
+        ];
+        if (positions.length < 2) continue;
+        final boxes = {for (final cell in positions) _boxOf(cell)};
+        if (boxes.length != 1) continue;
+        final box = boxes.first;
+        final eliminations = [
+          for (final cell in unitCellsFor(SosUnit.box, box))
+            if (!unitCells.contains(cell) &&
+                values[cell] == 0 &&
+                candidates[cell].contains(value))
+              SosElimination(cell ~/ 9, cell % 9, value),
+        ];
+        if (eliminations.isNotEmpty) {
+          return SosLockedCandidates(
+            pointing: false,
+            value: value,
+            lineUnit: unit,
+            lineIndex: index,
+            boxIndex: box,
+            pattern: positions,
+            eliminations: eliminations,
+          );
+        }
+      }
+    }
+  }
+  return null;
+}
+
+/// Naked and hidden pairs and triples, in that order.
+@visibleForTesting
+SosHint? subsetFor(List<Set<int>> candidates, List<int> values) {
+  for (final size in [2, 3]) {
+    final naked = _nakedSubset(candidates, values, size);
+    if (naked != null) return naked;
+    final hidden = _hiddenSubset(candidates, values, size);
+    if (hidden != null) return hidden;
+  }
+  return null;
+}
+
+SosHint? _nakedSubset(List<Set<int>> candidates, List<int> values, int size) {
+  for (final unit in SosUnit.values) {
+    for (int index = 0; index < 9; index++) {
+      final unitCells = unitCellsFor(unit, index);
+      final open = [
+        for (final cell in unitCells)
+          if (values[cell] == 0 && candidates[cell].length == size) cell,
+      ];
+      if (open.length < size) continue;
+      for (final combo in _combinations(open, size)) {
+        final union = <int>{for (final cell in combo) ...candidates[cell]};
+        if (union.length != size) continue;
+        final eliminations = [
+          for (final cell in unitCells)
+            if (!combo.contains(cell) && values[cell] == 0)
+              for (final value in union)
+                if (candidates[cell].contains(value))
+                  SosElimination(cell ~/ 9, cell % 9, value),
+        ];
+        if (eliminations.isEmpty) continue;
+        return SosSubset(
+          technique: size == 2
+              ? SosTechnique.nakedPair
+              : SosTechnique.nakedTriple,
+          unit: unit,
+          unitIndex: index,
+          values: union.toList()..sort(),
+          pattern: combo,
+          eliminations: eliminations,
+        );
+      }
+    }
+  }
+  return null;
+}
+
+SosHint? _hiddenSubset(List<Set<int>> candidates, List<int> values, int size) {
+  for (final unit in SosUnit.values) {
+    for (int index = 0; index < 9; index++) {
+      final unitCells = unitCellsFor(unit, index);
+      final positions = <int, List<int>>{};
+      for (int value = 1; value <= 9; value++) {
+        final cells = [
+          for (final cell in unitCells)
+            if (values[cell] == 0 && candidates[cell].contains(value)) cell,
+        ];
+        if (cells.length >= 2 && cells.length <= size) {
+          positions[value] = cells;
+        }
+      }
+      final digits = positions.keys.toList();
+      if (digits.length < size) continue;
+      for (final combo in _combinations(digits, size)) {
+        final cells = <int>{for (final value in combo) ...positions[value]!};
+        if (cells.length != size) continue;
+        final eliminations = [
+          for (final cell in cells)
+            for (final value in candidates[cell])
+              if (!combo.contains(value))
+                SosElimination(cell ~/ 9, cell % 9, value),
+        ];
+        if (eliminations.isEmpty) continue;
+        return SosSubset(
+          technique: size == 2
+              ? SosTechnique.hiddenPair
+              : SosTechnique.hiddenTriple,
+          unit: unit,
+          unitIndex: index,
+          values: combo.toList()..sort(),
+          pattern: cells.toList()..sort(),
+          eliminations: eliminations,
+        );
+      }
+    }
+  }
+  return null;
+}
 
 @visibleForTesting
 SosXWing? xWingFor(List<Set<int>> candidates, List<int> values) {
   for (final byRows in [true, false]) {
     for (int value = 1; value <= 9; value++) {
-      // Lines where the digit has exactly two positions.
       final lines = <int, List<int>>{};
       for (int line = 0; line < 9; line++) {
         final positions = <int>[];
@@ -162,20 +519,140 @@ SosXWing? xWingFor(List<Set<int>> candidates, List<int> values) {
           final a = lines[first]!;
           final b = lines[second]!;
           if (a[0] != b[0] || a[1] != b[1]) continue;
-          final eliminations = <(int, int)>[];
+          final eliminations = <SosElimination>[];
           for (int line = 0; line < 9; line++) {
             if (line == first || line == second) continue;
             for (final other in a) {
               final index = byRows ? line * 9 + other : other * 9 + line;
               if (values[index] == 0 && candidates[index].contains(value)) {
-                eliminations.add((index ~/ 9, index % 9));
+                eliminations.add(SosElimination(index ~/ 9, index % 9, value));
               }
             }
           }
           if (eliminations.isNotEmpty) {
-            return SosXWing(value, first, second, eliminations, byRows: byRows);
+            return SosXWing(
+              value,
+              first,
+              second,
+              [
+                for (final other in a) ...[
+                  byRows ? first * 9 + other : other * 9 + first,
+                  byRows ? second * 9 + other : other * 9 + second,
+                ],
+              ],
+              eliminations,
+              byRows: byRows,
+            );
           }
         }
+      }
+    }
+  }
+  return null;
+}
+
+@visibleForTesting
+SosXYWing? xyWingFor(List<Set<int>> candidates, List<int> values) {
+  final bivalue = [
+    for (int index = 0; index < 81; index++)
+      if (values[index] == 0 && candidates[index].length == 2) index,
+  ];
+  for (final pivot in bivalue) {
+    final pivotValues = candidates[pivot].toList()..sort();
+    final a = pivotValues[0];
+    final b = pivotValues[1];
+    final pincersA = <int>[];
+    final pincersB = <int>[];
+    for (final other in bivalue) {
+      if (other == pivot) continue;
+      if (!_sees(pivot, other)) continue;
+      final valuesOther = candidates[other];
+      if (valuesOther.contains(a) && !valuesOther.contains(b)) {
+        pincersA.add(other);
+      } else if (valuesOther.contains(b) && !valuesOther.contains(a)) {
+        pincersB.add(other);
+      }
+    }
+    for (final first in pincersA) {
+      for (final second in pincersB) {
+        // The digit shared by the two pincers, if any, is the one removed.
+        final shared = candidates[first].intersection(candidates[second]);
+        if (shared.length != 1) continue;
+        final removed = shared.first;
+        if (removed == a || removed == b) continue;
+        final eliminations = [
+          for (int index = 0; index < 81; index++)
+            if (values[index] == 0 &&
+                index != first &&
+                index != second &&
+                index != pivot &&
+                candidates[index].contains(removed) &&
+                _sees(first, index) &&
+                _sees(second, index))
+              SosElimination(index ~/ 9, index % 9, removed),
+        ];
+        if (eliminations.isEmpty) continue;
+        return SosXYWing(
+          pivot: pivot,
+          firstPincer: first,
+          secondPincer: second,
+          pivotValues: pivotValues,
+          removed: removed,
+          eliminations: eliminations,
+        );
+      }
+    }
+  }
+  return null;
+}
+
+@visibleForTesting
+SosSwordfish? swordfishFor(List<Set<int>> candidates, List<int> values) {
+  for (final byRows in [true, false]) {
+    for (int value = 1; value <= 9; value++) {
+      final lines = <int, List<int>>{};
+      for (int line = 0; line < 9; line++) {
+        final positions = <int>[];
+        for (int other = 0; other < 9; other++) {
+          final index = byRows ? line * 9 + other : other * 9 + line;
+          if (values[index] == 0 && candidates[index].contains(value)) {
+            positions.add(other);
+          }
+        }
+        if (positions.length >= 2 && positions.length <= 3) {
+          lines[line] = positions;
+        }
+      }
+      final keys = lines.keys.toList();
+      if (keys.length < 3) continue;
+      for (final combo in _combinations(keys, 3)) {
+        final others = <int>{for (final line in combo) ...lines[line]!};
+        if (others.length != 3) continue;
+        final eliminations = [
+          for (int line = 0; line < 9; line++)
+            if (!combo.contains(line))
+              for (final other in others)
+                if (values[byRows ? line * 9 + other : other * 9 + line] == 0 &&
+                    candidates[byRows ? line * 9 + other : other * 9 + line]
+                        .contains(value))
+                  SosElimination(
+                    byRows ? line : other,
+                    byRows ? other : line,
+                    value,
+                  ),
+        ];
+        if (eliminations.isEmpty) continue;
+        return SosSwordfish(
+          value: value,
+          lines: combo,
+          pattern: [
+            for (final line in combo)
+              for (final other in lines[line]!)
+                byRows ? line * 9 + other : other * 9 + line,
+          ],
+          eliminations: eliminations,
+          byRows: byRows,
+        );
       }
     }
   }
@@ -199,4 +676,30 @@ List<int> _unitCells(SosUnit unit, int index) {
           for (int c = startCol; c < startCol + 3; c++) r * 9 + c,
       ];
   }
+}
+
+int _boxOf(int index) => (index ~/ 9 ~/ 3) * 3 + (index % 9 ~/ 3);
+
+/// True when the two cells share a row, a column or a box.
+bool _sees(int first, int second) =>
+    first ~/ 9 == second ~/ 9 ||
+    first % 9 == second % 9 ||
+    _boxOf(first) == _boxOf(second);
+
+List<List<T>> _combinations<T>(List<T> items, int size) {
+  final result = <List<T>>[];
+  void walk(int start, List<T> current) {
+    if (current.length == size) {
+      result.add([...current]);
+      return;
+    }
+    for (int i = start; i < items.length; i++) {
+      current.add(items[i]);
+      walk(i + 1, current);
+      current.removeLast();
+    }
+  }
+
+  walk(0, []);
+  return result;
 }

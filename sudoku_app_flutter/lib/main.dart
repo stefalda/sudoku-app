@@ -294,25 +294,52 @@ class _GameScreenState extends State<GameScreen> {
         for (final cell in row) cell.value,
     ];
     final hint = findHint(values);
+    widget.game.setHighlighted({...?hint?.cells});
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(switch (hint) {
-          SosNakedSingle() => l10n.sosNakedSingle,
-          SosHiddenSingle() => l10n.sosHiddenSingle,
-          SosXWing() => l10n.sosXWing,
-          null => l10n.sosTitle,
-        }),
+        title: Text(hint == null ? l10n.sosTitle : _techniqueName(hint, l10n)),
         content: Text(_describe(hint, l10n)),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () {
+              widget.game.setHighlighted(const <int>{});
+              Navigator.pop(context);
+            },
             child: Text(l10n.sosClose),
           ),
         ],
       ),
-    );
+    ).then((_) => widget.game.setHighlighted(const <int>{}));
   }
+
+  String _cell(int index) => 'R${index ~/ 9 + 1}C${index % 9 + 1}';
+
+  String _unitName(SosUnit unit, int index, AppLocalizations l10n) =>
+      switch (unit) {
+        SosUnit.row => l10n.sosUnitRow(index + 1),
+        SosUnit.column => l10n.sosUnitColumn(index + 1),
+        SosUnit.box => l10n.sosUnitBox(index + 1),
+      };
+
+  String _cells(List<int> indexes) => indexes.map(_cell).join(', ');
+
+  String _digits(List<int> values) => values.join(' e ');
+
+  String _techniqueName(SosHint hint, AppLocalizations l10n) =>
+      switch (hint.technique) {
+        SosTechnique.nakedSingle => l10n.sosNakedSingle,
+        SosTechnique.hiddenSingle => l10n.sosHiddenSingle,
+        SosTechnique.lockedPointing ||
+        SosTechnique.lockedClaiming => l10n.sosLockedCandidates,
+        SosTechnique.nakedPair => l10n.sosNakedPairTitle,
+        SosTechnique.hiddenPair => l10n.sosHiddenPairTitle,
+        SosTechnique.nakedTriple => l10n.sosNakedTripleTitle,
+        SosTechnique.hiddenTriple => l10n.sosHiddenTripleTitle,
+        SosTechnique.xWing => l10n.sosXWing,
+        SosTechnique.xyWing => l10n.sosXYWingTitle,
+        SosTechnique.swordfish => l10n.sosSwordfishTitle,
+      };
 
   String _describe(SosHint? hint, AppLocalizations l10n) {
     switch (hint) {
@@ -325,26 +352,66 @@ class _GameScreenState extends State<GameScreen> {
         :final unit,
         :final index,
       ):
+        final row1 = row + 1;
+        final col1 = col + 1;
         return switch (unit) {
           SosUnit.row => l10n.sosHiddenSingleRowText(
             index + 1,
             value,
-            row + 1,
-            col + 1,
+            row1,
+            col1,
           ),
           SosUnit.column => l10n.sosHiddenSingleColumnText(
             index + 1,
             value,
-            row + 1,
-            col + 1,
+            row1,
+            col1,
           ),
           SosUnit.box => l10n.sosHiddenSingleBoxText(
             index + 1,
             value,
-            row + 1,
-            col + 1,
+            row1,
+            col1,
           ),
         };
+      case SosLockedCandidates(
+        :final pointing,
+        :final value,
+        :final lineUnit,
+        :final lineIndex,
+        :final boxIndex,
+        :final eliminations,
+      ):
+        final box = l10n.sosUnitBox(boxIndex + 1);
+        final line = _unitName(lineUnit, lineIndex, l10n);
+        return pointing
+            ? l10n.sosLockedPointingText(box, line, value, eliminations.length)
+            : l10n.sosLockedClaimingText(line, box, value, eliminations.length);
+      case SosSubset(
+        :final technique,
+        :final unit,
+        :final unitIndex,
+        :final values,
+        :final pattern,
+        :final eliminations,
+      ):
+        final unitName = _unitName(unit, unitIndex, l10n);
+        final naked =
+            technique == SosTechnique.nakedPair ||
+            technique == SosTechnique.nakedTriple;
+        return naked
+            ? l10n.sosNakedSubsetText(
+                eliminations.length,
+                _cells(pattern),
+                unitName,
+                _digits(values),
+              )
+            : l10n.sosHiddenSubsetText(
+                eliminations.length,
+                _cells(pattern),
+                unitName,
+                _digits(values),
+              );
       case SosXWing(
         :final value,
         :final first,
@@ -352,27 +419,47 @@ class _GameScreenState extends State<GameScreen> {
         :final eliminations,
         :final byRows,
       ):
+        final cols = {for (final e in eliminations) e.col}.toList()..sort();
+        final rows = {for (final e in eliminations) e.row}.toList()..sort();
         return byRows
             ? l10n.sosXWingRowsText(
                 value,
                 first + 1,
                 second + 1,
-                eliminations.first.$2 + 1,
-                eliminations.first.$2 == eliminations.last.$2
-                    ? eliminations.last.$2 + 1
-                    : eliminations[1].$2 + 1,
+                cols.isNotEmpty ? cols.first + 1 : 0,
+                cols.length > 1 ? cols.last + 1 : (cols.first + 1),
                 eliminations.length,
               )
             : l10n.sosXWingColumnsText(
                 value,
                 first + 1,
                 second + 1,
-                eliminations.first.$1 + 1,
-                eliminations.first.$1 == eliminations.last.$1
-                    ? eliminations.last.$1 + 1
-                    : eliminations[1].$1 + 1,
+                rows.isNotEmpty ? rows.first + 1 : 0,
+                rows.length > 1 ? rows.last + 1 : (rows.first + 1),
                 eliminations.length,
               );
+      case SosXYWing(
+        :final pivot,
+        :final firstPincer,
+        :final secondPincer,
+        :final pivotValues,
+        :final removed,
+        :final eliminations,
+      ):
+        return l10n.sosXYWingText(
+          removed,
+          eliminations.length,
+          _digits(pivotValues),
+          _cell(pivot),
+          _cell(firstPincer),
+          _cell(secondPincer),
+        );
+      case SosSwordfish(:final value, :final lines, :final eliminations):
+        return l10n.sosSwordfishText(
+          value,
+          eliminations.length,
+          lines.map((line) => line + 1).join(', '),
+        );
       case null:
         return l10n.sosNone;
     }

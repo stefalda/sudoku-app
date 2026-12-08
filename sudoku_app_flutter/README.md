@@ -48,9 +48,14 @@ on the next launch (`shared_preferences`).
   undoing the move that finished the game also removes its leaderboard entry.
 - Check: says whether every filled cell matches the solution, without pointing
   at the wrong one; the message is green when right and red when wrong.
-- SOS: names a technique that applies to the current grid (naked single, hidden
-  single, X-Wing, simplest first) and explains it on those cells. It never
-  fills or solves anything.
+- SOS: names a technique that applies to the current grid and explains it on
+  those cells, highlighting them. It never fills or solves anything. Techniques
+  implemented, simplest first: naked single, hidden single, locked candidates
+  (pointing and claiming), naked pair, hidden pair, naked triple, hidden triple,
+  X-Wing, XY-Wing, Swordfish.
+  Every hint carries the pattern cells, the eliminations and, where the
+  technique places a digit, the placement, so new techniques only need a
+  detector and a text.
 - Imported puzzles get the difficulty qqwing rates them with, or the level you
   pick in the entry screen.
 - Insert puzzle: type the digits with the number pad, paste a line of 81

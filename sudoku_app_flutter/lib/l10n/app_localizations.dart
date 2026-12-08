@@ -513,6 +513,119 @@ abstract class AppLocalizations {
     int row2,
     int count,
   );
+
+  /// No description provided for @sosUnitRow.
+  ///
+  /// In en, this message translates to:
+  /// **'row {index}'**
+  String sosUnitRow(int index);
+
+  /// No description provided for @sosUnitColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'column {index}'**
+  String sosUnitColumn(int index);
+
+  /// No description provided for @sosUnitBox.
+  ///
+  /// In en, this message translates to:
+  /// **'box {index}'**
+  String sosUnitBox(int index);
+
+  /// No description provided for @sosLockedPointingText.
+  ///
+  /// In en, this message translates to:
+  /// **'In {box} the digit {value} can only go on {line}: remove it from the rest of {line} ({count} cells).'**
+  String sosLockedPointingText(String box, String line, int value, int count);
+
+  /// No description provided for @sosLockedClaimingText.
+  ///
+  /// In en, this message translates to:
+  /// **'In {line} the digit {value} can only go inside {box}: remove it from the rest of {box} ({count} cells).'**
+  String sosLockedClaimingText(String box, String line, int value, int count);
+
+  /// No description provided for @sosNakedSubsetText.
+  ///
+  /// In en, this message translates to:
+  /// **'Cells {cells} in {unit} contain only {digits}: remove them from the other cells of {unit} ({count} cells).'**
+  String sosNakedSubsetText(
+    int count,
+    String cells,
+    String unit,
+    String digits,
+  );
+
+  /// No description provided for @sosHiddenSubsetText.
+  ///
+  /// In en, this message translates to:
+  /// **'In {unit} the digits {digits} can only go in cells {cells}: remove the other candidates from those cells ({count} cells).'**
+  String sosHiddenSubsetText(
+    int count,
+    String cells,
+    String unit,
+    String digits,
+  );
+
+  /// No description provided for @sosXYWingText.
+  ///
+  /// In en, this message translates to:
+  /// **'XY-Wing: the pivot {pivot} holds {digits}, {first} and {second} complete it, so {value} can be removed from {count} cells that see both.'**
+  String sosXYWingText(
+    int value,
+    int count,
+    String digits,
+    String pivot,
+    String first,
+    String second,
+  );
+
+  /// No description provided for @sosSwordfishText.
+  ///
+  /// In en, this message translates to:
+  /// **'Swordfish on {value}: it only fits in three lines {lines}, so remove it from those lines elsewhere ({count} cells).'**
+  String sosSwordfishText(int value, int count, String lines);
+
+  /// No description provided for @sosLockedCandidates.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked candidates'**
+  String get sosLockedCandidates;
+
+  /// No description provided for @sosNakedPairTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Naked pair'**
+  String get sosNakedPairTitle;
+
+  /// No description provided for @sosHiddenPairTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden pair'**
+  String get sosHiddenPairTitle;
+
+  /// No description provided for @sosNakedTripleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Naked triple'**
+  String get sosNakedTripleTitle;
+
+  /// No description provided for @sosHiddenTripleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden triple'**
+  String get sosHiddenTripleTitle;
+
+  /// No description provided for @sosXYWingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'XY-Wing'**
+  String get sosXYWingTitle;
+
+  /// No description provided for @sosSwordfishTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Swordfish'**
+  String get sosSwordfishTitle;
 }
 
 class _AppLocalizationsDelegate

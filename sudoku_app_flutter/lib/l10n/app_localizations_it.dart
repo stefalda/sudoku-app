@@ -241,4 +241,87 @@ class AppLocalizationsIt extends AppLocalizations {
   ) {
     return 'X-Wing sul $value: nelle colonne $first e $second può stare solo nelle righe $row1 e $row2, quindi va eliminato da quelle due righe nelle altre colonne ($count celle).';
   }
+
+  @override
+  String sosUnitRow(int index) {
+    return 'riga $index';
+  }
+
+  @override
+  String sosUnitColumn(int index) {
+    return 'colonna $index';
+  }
+
+  @override
+  String sosUnitBox(int index) {
+    return 'settore $index';
+  }
+
+  @override
+  String sosLockedPointingText(String box, String line, int value, int count) {
+    return 'Nel $box la cifra $value può stare solo sulla $line: eliminala dal resto della $line ($count celle).';
+  }
+
+  @override
+  String sosLockedClaimingText(String box, String line, int value, int count) {
+    return 'Nella $line la cifra $value può stare solo dentro il $box: eliminala dal resto del $box ($count celle).';
+  }
+
+  @override
+  String sosNakedSubsetText(
+    int count,
+    String cells,
+    String unit,
+    String digits,
+  ) {
+    return 'Le celle $cells nella $unit contengono solo $digits: eliminali dalle altre celle della $unit ($count celle).';
+  }
+
+  @override
+  String sosHiddenSubsetText(
+    int count,
+    String cells,
+    String unit,
+    String digits,
+  ) {
+    return 'Nella $unit le cifre $digits possono stare solo nelle celle $cells: elimina gli altri candidati da quelle celle ($count celle).';
+  }
+
+  @override
+  String sosXYWingText(
+    int value,
+    int count,
+    String digits,
+    String pivot,
+    String first,
+    String second,
+  ) {
+    return 'XY-Wing: il pivot $pivot contiene $digits, $first e $second lo completano, quindi $value va eliminato da $count celle che vedono entrambi.';
+  }
+
+  @override
+  String sosSwordfishText(int value, int count, String lines) {
+    return 'Swordfish sul $value: sta solo in tre linee $lines, quindi va eliminato da quelle linee altrove ($count celle).';
+  }
+
+  @override
+  String get sosLockedCandidates => 'Candidati bloccati';
+
+  @override
+  String get sosNakedPairTitle => 'Coppia nuda';
+
+  @override
+  String get sosHiddenPairTitle => 'Coppia nascosta';
+
+  @override
+  String get sosNakedTripleTitle => 'Terzetto nudo';
+
+  @override
+  String get sosHiddenTripleTitle => 'Terzetto nascosto';
+
+  @override
+  String get sosXYWingTitle => 'XY-Wing';
+
+  @override
+  String get sosSwordfishTitle => 'Swordfish';
 }

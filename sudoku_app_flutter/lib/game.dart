@@ -215,6 +215,14 @@ class GameController extends ChangeNotifier {
   ({int row, int col})? hinted;
   int hintPulse = 0;
 
+  /// Cells the SOS is pointing at, highlighted on the board.
+  Set<int> highlighted = <int>{};
+
+  void setHighlighted(Set<int> cells) {
+    highlighted = cells;
+    notifyListeners();
+  }
+
   /// Cell filled by the player (not by a hint), with its own animation.
   ({int row, int col})? entered;
   int entryPulse = 0;

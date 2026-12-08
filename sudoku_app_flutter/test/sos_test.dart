@@ -16,55 +16,175 @@ const String solved =
 
 List<int> board(String s) => [for (final c in s.split('')) int.parse(c)];
 
+/// Candidates grid with the given (row, col) -> digits entries.
+List<Set<int>> emptyCandidates() => List<Set<int>>.generate(81, (_) => <int>{});
+
 void main() {
   test('candidates ignore the digits of row, column and box', () {
     final values = board(solved);
-    final candidates = candidatesFor(values);
-    expect(candidates[0], isEmpty); // filled cell
+    expect(candidatesFor(values)[0], isEmpty);
     values[0] = 0;
-    final empty = candidatesFor(values);
-    expect(empty[0], {5});
+    expect(candidatesFor(values)[0], {5});
   });
 
-  test('finds a naked single in a solved grid with one hole', () {
-    final values = board(solved);
-    values[40] = 0; // only one digit can go back
+  test('naked single', () {
+    final values = board(solved)..[40] = 0;
     final hint = findHint(values);
     expect(hint, isA<SosNakedSingle>());
-    final single = hint! as SosNakedSingle;
-    expect((single.row, single.col, single.value), (4, 4, 5));
+    expect(hint!.placement, (row: 4, col: 4, value: 5));
+    expect(hint.cells, [40]);
   });
 
-  test('finds a hidden single when no cell has a single candidate', () {
+  test('hidden single', () {
     final values = List<int>.filled(81, 0);
-    final candidates = List<Set<int>>.generate(81, (_) => <int>{});
+    final candidates = emptyCandidates();
     candidates[0] = {1, 2};
     candidates[1] = {2, 3};
 
     expect(nakedSingleFor(candidates, values), isNull);
-    final hint = hiddenSingleFor(candidates, values);
-
-    expect(hint, isA<SosHiddenSingle>());
-    final single = hint! as SosHiddenSingle;
-    expect((single.row, single.col, single.value), (0, 0, 1));
-    expect(single.unit, SosUnit.row);
+    final hint = hiddenSingleFor(candidates, values)! as SosHiddenSingle;
+    expect((hint.row, hint.col, hint.value), (0, 0, 1));
+    expect(hint.unit, SosUnit.row);
+    expect(hint.placement, (row: 0, col: 0, value: 1));
   });
 
-  test('finds an X-Wing and lists the candidates it removes', () {
-    // Digit 5 can only go in columns 2 and 6 of rows 0 and 4; it is also a
-    // candidate in those columns on rows 2 and 6, where it can be removed.
+  test('locked candidates: pointing', () {
     final values = List<int>.filled(81, 0);
-    final candidates = List<Set<int>>.generate(81, (_) => <int>{});
+    final candidates = emptyCandidates();
+    // In box 0 the 5 only fits on row 0; it is also a candidate in row 0
+    // outside the box.
+    candidates[0] = {5};
+    candidates[1] = {5};
+    candidates[4] = {5}; // row 0, box 1
+
+    final hint =
+        lockedCandidatesFor(candidates, values)! as SosLockedCandidates;
+    expect(hint.pointing, isTrue);
+    expect(hint.value, 5);
+    expect(hint.lineUnit, SosUnit.row);
+    expect(hint.lineIndex, 0);
+    expect(hint.boxIndex, 0);
+    expect(hint.eliminations.single.row, 0);
+    expect(hint.eliminations.single.col, 4);
+  });
+
+  test('locked candidates: claiming', () {
+    final values = List<int>.filled(81, 0);
+    final candidates = emptyCandidates();
+    // In column 0 the 7 only fits inside box 0, and is a candidate elsewhere
+    // in box 0.
+    candidates[0] = {7};
+    candidates[9] = {7};
+    candidates[20] = {7}; // box 0, row 2: it does not share a row with the
+    // two sevens of column 0, so only the column claiming applies
+
+    final hint =
+        lockedCandidatesFor(candidates, values)! as SosLockedCandidates;
+    expect(hint.pointing, isFalse);
+    expect(hint.lineUnit, SosUnit.column);
+    expect(hint.lineIndex, 0);
+    expect(hint.boxIndex, 0);
+    expect(hint.eliminations.single.row, 2);
+  });
+
+  test('naked pair removes the two digits from the unit', () {
+    final values = List<int>.filled(81, 0);
+    final candidates = emptyCandidates();
+    candidates[0] = {3, 7};
+    candidates[1] = {3, 7};
+    candidates[2] = {3, 7, 9};
+
+    final hint = subsetFor(candidates, values)! as SosSubset;
+    expect(hint.technique, SosTechnique.nakedPair);
+    expect(hint.values, [3, 7]);
+    expect(hint.pattern, [0, 1]);
+    expect(hint.eliminations, contains(const SosElimination(0, 2, 3)));
+    expect(hint.eliminations, contains(const SosElimination(0, 2, 7)));
+  });
+
+  test('hidden pair removes the other candidates from the two cells', () {
+    final values = List<int>.filled(81, 0);
+    final candidates = emptyCandidates();
+    candidates[0] = {3, 7, 9};
+    candidates[1] = {3, 7};
+    // 3 and 7 can only be in cells 0 and 1 of the row.
+
+    final hint = subsetFor(candidates, values)! as SosSubset;
+    expect(hint.technique, SosTechnique.hiddenPair);
+    expect(hint.values, [3, 7]);
+    expect(hint.eliminations, [const SosElimination(0, 0, 9)]);
+  });
+
+  test('naked triple', () {
+    final values = List<int>.filled(81, 0);
+    final candidates = emptyCandidates();
+    // Three cells with the same three candidates: no pair inside them.
+    candidates[0] = {1, 2, 3};
+    candidates[1] = {1, 2, 3};
+    candidates[2] = {1, 2, 3};
+    candidates[3] = {1, 2, 3, 4};
+
+    final hint = subsetFor(candidates, values)! as SosSubset;
+    expect(hint.technique, SosTechnique.nakedTriple);
+    expect(hint.values, [1, 2, 3]);
+    expect(hint.eliminations, contains(const SosElimination(0, 3, 1)));
+  });
+
+  test('X-Wing', () {
+    final values = List<int>.filled(81, 0);
+    final candidates = emptyCandidates();
     for (final (row, col) in [(0, 2), (0, 6), (4, 2), (4, 6), (2, 2), (6, 6)]) {
       candidates[row * 9 + col] = {5};
     }
 
-    final hint = xWingFor(candidates, values);
-
-    expect(hint, isNotNull);
-    expect(hint!.value, 5);
+    final hint = xWingFor(candidates, values)!;
+    expect(hint.value, 5);
     expect(hint.byRows, isTrue);
     expect((hint.first, hint.second), (0, 4));
-    expect(hint.eliminations, containsAll([(2, 2), (6, 6)]));
+    expect(hint.cells, containsAll([2, 6, 38, 42]));
+    expect(
+      hint.eliminations.map((e) => (e.row, e.col)),
+      containsAll([(2, 2), (6, 6)]),
+    );
+  });
+
+  test('XY-Wing', () {
+    final values = List<int>.filled(81, 0);
+    final candidates = emptyCandidates();
+    // Pivot at R1C1 = {1,2}; pincers {2,3} in the same row and {1,3} in the
+    // same box; the digit 3 goes away from a cell that sees both pincers.
+    candidates[0] = {1, 2};
+    candidates[4] = {2, 3}; // row 0
+    candidates[10] = {1, 3}; // box 0 (row 1, col 1)
+    candidates[13] = {1, 2, 3}; // row 1, sees 4 and 10
+
+    final hint = xyWingFor(candidates, values);
+    expect(hint, isNotNull);
+    expect(hint!.pivot, 0);
+    expect(hint.removed, 3);
+    expect(hint.eliminations.map((e) => (e.row, e.col)), contains((1, 4)));
+  });
+
+  test('Swordfish', () {
+    final values = List<int>.filled(81, 0);
+    final candidates = emptyCandidates();
+    // The 6 fits in three rows on the same three columns, and is a candidate
+    // elsewhere in those columns.
+    for (final (row, cols) in [
+      (0, [1, 2]),
+      (3, [1, 2, 3]),
+      (6, [2, 3]),
+      (8, [1]),
+    ]) {
+      for (final col in cols) {
+        candidates[row * 9 + col] = {6};
+      }
+    }
+
+    final hint = swordfishFor(candidates, values);
+    expect(hint, isNotNull);
+    expect(hint!.value, 6);
+    expect(hint.lines, [0, 3, 6]);
+    expect(hint.eliminations.map((e) => (e.row, e.col)), contains((8, 1)));
   });
 }

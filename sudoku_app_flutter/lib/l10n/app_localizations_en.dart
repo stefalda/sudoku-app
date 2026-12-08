@@ -239,4 +239,87 @@ class AppLocalizationsEn extends AppLocalizations {
   ) {
     return 'X-Wing on $value: in columns $first and $second it can only go in rows $row1 and $row2, so it can be removed from those two rows in the other columns ($count cells).';
   }
+
+  @override
+  String sosUnitRow(int index) {
+    return 'row $index';
+  }
+
+  @override
+  String sosUnitColumn(int index) {
+    return 'column $index';
+  }
+
+  @override
+  String sosUnitBox(int index) {
+    return 'box $index';
+  }
+
+  @override
+  String sosLockedPointingText(String box, String line, int value, int count) {
+    return 'In $box the digit $value can only go on $line: remove it from the rest of $line ($count cells).';
+  }
+
+  @override
+  String sosLockedClaimingText(String box, String line, int value, int count) {
+    return 'In $line the digit $value can only go inside $box: remove it from the rest of $box ($count cells).';
+  }
+
+  @override
+  String sosNakedSubsetText(
+    int count,
+    String cells,
+    String unit,
+    String digits,
+  ) {
+    return 'Cells $cells in $unit contain only $digits: remove them from the other cells of $unit ($count cells).';
+  }
+
+  @override
+  String sosHiddenSubsetText(
+    int count,
+    String cells,
+    String unit,
+    String digits,
+  ) {
+    return 'In $unit the digits $digits can only go in cells $cells: remove the other candidates from those cells ($count cells).';
+  }
+
+  @override
+  String sosXYWingText(
+    int value,
+    int count,
+    String digits,
+    String pivot,
+    String first,
+    String second,
+  ) {
+    return 'XY-Wing: the pivot $pivot holds $digits, $first and $second complete it, so $value can be removed from $count cells that see both.';
+  }
+
+  @override
+  String sosSwordfishText(int value, int count, String lines) {
+    return 'Swordfish on $value: it only fits in three lines $lines, so remove it from those lines elsewhere ($count cells).';
+  }
+
+  @override
+  String get sosLockedCandidates => 'Locked candidates';
+
+  @override
+  String get sosNakedPairTitle => 'Naked pair';
+
+  @override
+  String get sosHiddenPairTitle => 'Hidden pair';
+
+  @override
+  String get sosNakedTripleTitle => 'Naked triple';
+
+  @override
+  String get sosHiddenTripleTitle => 'Hidden triple';
+
+  @override
+  String get sosXYWingTitle => 'XY-Wing';
+
+  @override
+  String get sosSwordfishTitle => 'Swordfish';
 }
