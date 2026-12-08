@@ -49,5 +49,15 @@
         "type": "int"
       }
     }
-  }
+  },
+  "undo": "Annulla mossa",
+  "check": "Verifica",
+  "checkCorrect": "Fin qui è tutto corretto",
+  "checkWrong": "C'è almeno un errore",
+  "savedGames": "Partite salvate",
+  "noSavedGames": "Nessuna partita salvata",
+  "savedGamesTitle": "Partite salvate",
+  "resume": "Riprendi",
+  "deleteSaved": "Elimina",
+  "more": "Altro"
 }

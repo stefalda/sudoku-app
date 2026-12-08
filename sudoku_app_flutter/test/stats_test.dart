@@ -195,7 +195,7 @@ void main() {
       expect(game.elapsedSeconds, 0);
 
       final preferences = await SharedPreferences.getInstance();
-      expect(preferences.getString(GameController.savedStateKey), isNotNull);
+      expect(preferences.getString(GameController.savedGamesKey), isNotNull);
       final saved = jsonDecode(
         preferences.getString(GameController.stateKey)!,
       ) as Map<String, Object?>;
@@ -215,7 +215,7 @@ void main() {
       expect(fresh.hasSavedGame, isTrue);
       expect(fresh.hasGame, isFalse);
 
-      await fresh.resumeSaved();
+      await fresh.resumeSaved(fresh.savedGames.single.id);
 
       expect(fresh.hasSavedGame, isFalse);
       expect(fresh.hasGame, isTrue);
@@ -224,7 +224,42 @@ void main() {
       expect(fresh.elapsedSeconds, 2);
       expect(fresh.clockRunning, isTrue);
       final preferences = await SharedPreferences.getInstance();
-      expect(preferences.getString(GameController.savedStateKey), isNull);
+      expect(
+        jsonDecode(preferences.getString(GameController.savedGamesKey)!),
+        isEmpty,
+      );
+    });
+
+    test('several games can be saved and resumed in any order', () async {
+      final game = newController();
+      await game.newGame(Level.easy);
+      game.place(0, 0, 1);
+      await game.saveForLater();
+      await game.newGame(Level.hard);
+      game.place(0, 1, 1);
+      await game.saveForLater();
+
+      expect(game.savedGames, hasLength(2));
+      expect(game.savedGames.first.level, 'HARD');
+      expect(game.savedGames.last.level, 'EASY');
+
+      await game.resumeSaved(game.savedGames.last.id);
+
+      expect(game.savedGames, hasLength(1));
+      expect(game.level, Level.easy);
+      expect(game.grid[0][0].value, 1);
+    });
+
+    test('a saved game can be deleted', () async {
+      final game = newController();
+      await game.newGame(Level.easy);
+      game.place(0, 0, 1);
+      await game.saveForLater();
+
+      await game.deleteSaved(game.savedGames.single.id);
+
+      expect(game.savedGames, isEmpty);
+      expect(game.hasSavedGame, isFalse);
     });
 
     test('a completed game cannot be saved for later', () async {
@@ -235,6 +270,82 @@ void main() {
       expect(game.canSaveForLater, isFalse);
       await game.saveForLater();
       expect(game.hasSavedGame, isFalse);
+    });
+  });
+
+  group('undo', () {
+    test('takes back a digit', () async {
+      final game = newController();
+      await game.newGame(Level.easy);
+      expect(game.canUndo, isFalse);
+
+      game.place(0, 0, 1);
+      expect(game.canUndo, isTrue);
+      game.undo();
+
+      expect(game.grid[0][0].value, 0);
+      expect(game.canUndo, isFalse);
+    });
+
+    test('takes back notes', () async {
+      final game = newController();
+      await game.newGame(Level.easy);
+      game.toggleNote(0, 0, 5);
+      expect(game.grid[0][0].notes, [5]);
+
+      game.undo();
+
+      expect(game.grid[0][0].notes, isEmpty);
+    });
+
+    test('takes back errors and hints counters', () async {
+      final game = newController();
+      await game.newGame(Level.easy);
+      game.place(0, 0, 9); // duplicate: one error
+      game.place(0, 0, 1);
+      game.select(0, 0);
+      game.hint();
+
+      expect(game.errors, 1);
+      expect(game.hints, 1);
+
+      game.undo(); // hint
+      game.undo(); // valid digit
+      game.undo(); // the duplicate
+
+      expect(game.errors, 0);
+      expect(game.hints, 0);
+      expect(game.grid[0][0].value, 0);
+    });
+
+    test('undoing the finishing move removes its score', () async {
+      final game = newController(generator: generatorFrom(almostDone));
+      await game.newGame(Level.easy);
+      game.place(8, 8, 9);
+      await pumpEventQueue();
+      expect(game.completed, isTrue);
+      expect(game.scores, hasLength(1));
+
+      game.undo();
+
+      expect(game.completed, isFalse);
+      expect(game.scores, isEmpty);
+      expect(game.grid[8][8].value, 0);
+    });
+  });
+
+  group('check', () {
+    test('reports whether the filled cells match the solution', () async {
+      final game = newController();
+      await game.newGame(Level.easy);
+      expect(game.hasGame, isTrue);
+      expect(game.matchesSolution, isTrue); // the givens are right
+
+      game.place(0, 2, 2); // valid (no other 2 in the row) but wrong
+      expect(game.matchesSolution, isFalse);
+
+      game.place(0, 2, 3); // the solution value
+      expect(game.matchesSolution, isTrue);
     });
   });
 

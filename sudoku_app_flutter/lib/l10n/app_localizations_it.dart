@@ -142,4 +142,34 @@ class AppLocalizationsIt extends AppLocalizations {
   String ocrFailedCount(int count) {
     return 'Non riesco a leggere lo schema ($count cifre trovate): inquadra un solo schema, dritto, oppure inseriscilo a mano';
   }
+
+  @override
+  String get undo => 'Annulla mossa';
+
+  @override
+  String get check => 'Verifica';
+
+  @override
+  String get checkCorrect => 'Fin qui è tutto corretto';
+
+  @override
+  String get checkWrong => 'C\'è almeno un errore';
+
+  @override
+  String get savedGames => 'Partite salvate';
+
+  @override
+  String get noSavedGames => 'Nessuna partita salvata';
+
+  @override
+  String get savedGamesTitle => 'Partite salvate';
+
+  @override
+  String get resume => 'Riprendi';
+
+  @override
+  String get deleteSaved => 'Elimina';
+
+  @override
+  String get more => 'Altro';
 }

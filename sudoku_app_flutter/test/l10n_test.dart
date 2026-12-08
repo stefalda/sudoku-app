@@ -106,6 +106,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Difficulty: Easy'), findsOneWidget);
 
+    await tester.tap(find.byKey(const ValueKey('overflow')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('language')));
     await tester.pumpAndSettle();
     expect(find.text('English'), findsOneWidget);
@@ -137,6 +139,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Difficoltà: Facile'), findsOneWidget);
 
+    await tester.tap(find.byKey(const ValueKey('overflow')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('language')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('language-system')));

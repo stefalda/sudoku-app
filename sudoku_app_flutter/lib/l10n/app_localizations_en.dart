@@ -140,4 +140,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String ocrFailedCount(int count) {
     return 'Could not read the grid ($count digits found): frame a single grid, straight on, or type it in';
   }
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get check => 'Check';
+
+  @override
+  String get checkCorrect => 'Everything is right so far';
+
+  @override
+  String get checkWrong => 'There is at least one mistake';
+
+  @override
+  String get savedGames => 'Saved games';
+
+  @override
+  String get noSavedGames => 'No saved games';
+
+  @override
+  String get savedGamesTitle => 'Saved games';
+
+  @override
+  String get resume => 'Resume';
+
+  @override
+  String get deleteSaved => 'Delete';
+
+  @override
+  String get more => 'More';
 }

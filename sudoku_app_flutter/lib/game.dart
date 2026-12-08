@@ -99,6 +99,46 @@ class Score {
   );
 }
 
+/// A game put aside with "save for later". Several can be kept.
+class SavedGame {
+  SavedGame({
+    required this.id,
+    required this.level,
+    required this.savedAt,
+    required this.elapsed,
+    required this.state,
+  });
+
+  final String id;
+  final String level;
+  final DateTime savedAt;
+  final int elapsed;
+  final Map<String, Object?> state;
+
+  int get filled => [
+    for (final row in state['grid'] as List)
+      for (final cell in row as List)
+        if ((cell as Map<String, Object?>)['value'] != 0) 1,
+  ].length;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'level': level,
+    'savedAt': savedAt.toIso8601String(),
+    'elapsed': elapsed,
+    'state': state,
+  };
+
+  factory SavedGame.fromJson(Map<String, Object?> json) => SavedGame(
+    id: json['id'] as String? ?? '',
+    level: json['level'] as String? ?? 'EASY',
+    savedAt:
+        DateTime.tryParse(json['savedAt'] as String? ?? '') ?? DateTime.now(),
+    elapsed: json['elapsed'] as int? ?? 0,
+    state: json['state'] as Map<String, Object?>? ?? const {},
+  );
+}
+
 /// Completed games ranked by playing time, best first.
 List<Score> rankedScores(Iterable<Score> scores) {
   final ranked = [...scores];
@@ -118,6 +158,9 @@ class GameController extends ChangeNotifier {
 
   static const String stateKey = 'sudoku_app_state';
   static const String scoresKey = 'sudoku_scores';
+  static const String savedGamesKey = 'sudoku_saved_games';
+
+  /// The single slot used before multiple saves existed.
   static const String savedStateKey = 'sudoku_saved_game';
 
   final PuzzleGenerator generator;
@@ -128,8 +171,15 @@ class GameController extends ChangeNotifier {
 
   final List<Score> scores = <Score>[];
 
-  /// A game put aside with "save for later", if any.
-  String? _savedState;
+  /// Games put aside with "save for later".
+  final List<SavedGame> savedGames = <SavedGame>[];
+
+  /// Undo history: the board and counters before every move.
+  final List<({Board board, int errors, int hints, bool completed})> _undo = [];
+
+  /// The score recorded when this game was completed, so undoing the last
+  /// move can take it back out of the leaderboard.
+  Score? _currentGameScore;
 
   /// Seconds of actual play, counted only while a game is in progress and the
   /// app is in the foreground.
@@ -176,7 +226,28 @@ class GameController extends ChangeNotifier {
     scores
       ..clear()
       ..addAll(_scoresFromJson(preferences.getString(scoresKey)));
-    _savedState = preferences.getString(savedStateKey);
+    savedGames
+      ..clear()
+      ..addAll(_savedGamesFromJson(preferences.getString(savedGamesKey)));
+    final legacy = preferences.getString(savedStateKey);
+    if (legacy != null) {
+      try {
+        final state = jsonDecode(legacy) as Map<String, Object?>;
+        savedGames.add(
+          SavedGame(
+            id: DateTime.now().microsecondsSinceEpoch.toString(),
+            level: state['level'] as String? ?? 'EASY',
+            savedAt: DateTime.now(),
+            elapsed: state['elapsed'] as int? ?? 0,
+            state: state,
+          ),
+        );
+        await preferences.remove(savedStateKey);
+        await _saveSavedGames();
+      } catch (_) {
+        // Old slot unreadable: ignore it.
+      }
+    }
     final saved = preferences.getString(stateKey);
     if (saved == null) {
       _askLevel();
@@ -225,6 +296,8 @@ class GameController extends ChangeNotifier {
     loading = true;
     needsLevel = false;
     level = newLevel;
+    _undo.clear();
+    _currentGameScore = null;
     selected = null;
     completed = false;
     notifyListeners();
@@ -267,6 +340,8 @@ class GameController extends ChangeNotifier {
   }
 
   void reset() {
+    _undo.clear();
+    _currentGameScore = null;
     grid = copyBoard(original);
     errors = 0;
     hints = 0;
@@ -297,6 +372,7 @@ class GameController extends ChangeNotifier {
       return;
     }
 
+    _pushUndo();
     cell.value = value;
     cell.invalid = false;
 
@@ -333,6 +409,7 @@ class GameController extends ChangeNotifier {
 
   void toggleNote(int row, int col, int value) {
     if (value == 0 || grid[row][col].fixed) return;
+    _pushUndo();
     final notes = grid[row][col].notes;
     if (!notes.remove(value)) notes.add(value);
     notes.sort();
@@ -465,15 +542,15 @@ class GameController extends ChangeNotifier {
   }
 
   Future<void> _finishScore() async {
-    scores.add(
-      Score(
-        level: level.id,
-        seconds: elapsedSeconds,
-        errors: errors,
-        hints: hints,
-        finishedAt: DateTime.now(),
-      ),
+    final score = Score(
+      level: level.id,
+      seconds: elapsedSeconds,
+      errors: errors,
+      hints: hints,
+      finishedAt: DateTime.now(),
     );
+    _currentGameScore = score;
+    scores.add(score);
     await _saveScores();
   }
 
@@ -525,17 +602,71 @@ class GameController extends ChangeNotifier {
     await preferences.setString(stateKey, jsonEncode(_stateJson()));
   }
 
-  bool get hasSavedGame => _savedState != null;
+  bool get hasSavedGame => savedGames.isNotEmpty;
 
   bool get canSaveForLater => hasGame && !completed;
+
+  bool get canUndo => _undo.isNotEmpty;
+
+  /// Every filled cell agrees with the solution (no cell is named).
+  bool get matchesSolution {
+    for (int row = 0; row < 9; row++) {
+      for (int col = 0; col < 9; col++) {
+        final value = grid[row][col].value;
+        if (value != 0 && value != solution[row][col].value) return false;
+      }
+    }
+    return hasGame;
+  }
+
+  void _pushUndo() {
+    _undo.add((
+      board: copyBoard(grid),
+      errors: errors,
+      hints: hints,
+      completed: completed,
+    ));
+    if (_undo.length > 100) _undo.removeAt(0);
+  }
+
+  void undo() {
+    if (_undo.isEmpty) return;
+    final snapshot = _undo.removeLast();
+    grid = snapshot.board;
+    errors = snapshot.errors;
+    hints = snapshot.hints;
+    if (completed && !snapshot.completed) {
+      // The move being undone was the one that finished the game.
+      completed = false;
+      final score = _currentGameScore;
+      if (score != null) {
+        scores.remove(score);
+        _currentGameScore = null;
+        unawaited(_saveScores());
+      }
+    }
+    completed = snapshot.completed;
+    selected = null;
+    notifyListeners();
+    unawaited(_save());
+  }
 
   /// Puts the current game aside, leaving no game in progress.
   Future<void> saveForLater() async {
     if (!canSaveForLater) return;
     _stopClock();
-    _savedState = jsonEncode(_stateJson());
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.setString(savedStateKey, _savedState!);
+    savedGames.insert(
+      0,
+      SavedGame(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        level: level.id,
+        savedAt: DateTime.now(),
+        elapsed: elapsedSeconds,
+        state: _stateJson(),
+      ),
+    );
+    if (savedGames.length > 10) savedGames.removeRange(10, savedGames.length);
+    await _saveSavedGames();
 
     grid = emptyBoard();
     solution = emptyBoard();
@@ -546,28 +677,55 @@ class GameController extends ChangeNotifier {
     hints = 0;
     elapsedSeconds = 0;
     needsLevel = false;
+    _undo.clear();
     notifyListeners();
     await _save();
   }
 
-  /// Brings the saved game back into play; the slot is then empty.
-  Future<void> resumeSaved() async {
-    final saved = _savedState;
-    if (saved == null) return;
+  /// Brings a saved game back into play; it leaves the list.
+  Future<void> resumeSaved(String id) async {
+    final index = savedGames.indexWhere((game) => game.id == id);
+    if (index < 0) return;
+    final saved = savedGames.removeAt(index);
+    await _saveSavedGames();
     try {
-      _applyState(jsonDecode(saved) as Map<String, Object?>);
+      _applyState(saved.state);
     } catch (_) {
-      _savedState = null;
       _askLevel();
       return;
     }
-    _savedState = null;
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.remove(savedStateKey);
+    _undo.clear();
+    _currentGameScore = null;
     needsLevel = false;
     notifyListeners();
     await _save();
     _startClock();
+  }
+
+  Future<void> deleteSaved(String id) async {
+    savedGames.removeWhere((game) => game.id == id);
+    notifyListeners();
+    await _saveSavedGames();
+  }
+
+  Future<void> _saveSavedGames() async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(
+      savedGamesKey,
+      jsonEncode([for (final game in savedGames) game.toJson()]),
+    );
+  }
+
+  static List<SavedGame> _savedGamesFromJson(String? raw) {
+    if (raw == null) return const <SavedGame>[];
+    try {
+      return [
+        for (final entry in jsonDecode(raw) as List)
+          SavedGame.fromJson(entry as Map<String, Object?>),
+      ];
+    } catch (_) {
+      return const <SavedGame>[];
+    }
   }
 
   static List<List<Map<String, Object?>>> _boardToJson(Board board) => [

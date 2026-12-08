@@ -17,6 +17,7 @@ import 'game.dart';
 import 'l10n/app_localizations.dart';
 import 'leaderboard.dart';
 import 'puzzle_entry.dart';
+import 'saved_games.dart';
 import 'sudoku_grid.dart';
 
 void main() => runApp(const SudokuApp());
@@ -191,7 +192,13 @@ class _GameScreenState extends State<GameScreen> {
       case LevelPicked(:final level):
         await widget.game.newGame(level);
       case ResumeSaved():
-        await widget.game.resumeSaved();
+        widget.game.skipLevelPrompt();
+        await Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (context) => SavedGamesScreen(game: widget.game),
+          ),
+        );
       case InsertPuzzle():
         widget.game.skipLevelPrompt();
         await Navigator.push(
@@ -269,8 +276,25 @@ class _GameScreenState extends State<GameScreen> {
     await widget.onThemeSelected(choice);
   }
 
-  Future<void> _resumeSaved() async {
-    await widget.game.resumeSaved();
+  Future<void> _openSavedGames() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (context) => SavedGamesScreen(game: widget.game),
+      ),
+    );
+  }
+
+  void _check() {
+    if (!widget.game.hasGame) return;
+    final l10n = AppLocalizations.of(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          widget.game.matchesSolution ? l10n.checkCorrect : l10n.checkWrong,
+        ),
+      ),
+    );
   }
 
   void _openLeaderboard() {
@@ -304,15 +328,10 @@ class _GameScreenState extends State<GameScreen> {
               }),
             ),
             IconButton(
-              key: const ValueKey('language'),
-              tooltip: l10n.language,
-              onPressed: _chooseLanguage,
-              icon: const Icon(Icons.translate),
-            ),
-            IconButton(
-              tooltip: l10n.resetGame,
-              onPressed: game.reset,
-              icon: const Icon(Icons.replay),
+              key: const ValueKey('undo'),
+              tooltip: l10n.undo,
+              onPressed: game.canUndo ? game.undo : null,
+              icon: const Icon(Icons.undo),
             ),
             IconButton(
               key: const ValueKey('new-game'),
@@ -324,25 +343,60 @@ class _GameScreenState extends State<GameScreen> {
             // overflowed by 44px.
             PopupMenuButton<String>(
               key: const ValueKey('overflow'),
-              tooltip: l10n.leaderboard,
+              tooltip: l10n.more,
               onSelected: (value) {
-                if (value == 'save') {
-                  widget.game.saveForLater();
-                } else if (value == 'leaderboard') {
-                  _openLeaderboard();
+                switch (value) {
+                  case 'save':
+                    game.saveForLater();
+                  case 'check':
+                    _check();
+                  case 'saved':
+                    _openSavedGames();
+                  case 'leaderboard':
+                    _openLeaderboard();
+                  case 'language':
+                    _chooseLanguage();
+                  case 'reset':
+                    game.reset();
                 }
               },
               itemBuilder: (context) => [
                 PopupMenuItem(
-                  value: 'save',
                   key: const ValueKey('save-for-later'),
+                  value: 'save',
                   enabled: game.canSaveForLater,
                   child: Text(l10n.saveForLater),
                 ),
                 PopupMenuItem(
-                  value: 'leaderboard',
+                  key: const ValueKey('check'),
+                  value: 'check',
+                  enabled: game.hasGame && !game.completed,
+                  child: Text(l10n.check),
+                ),
+                PopupMenuItem(
+                  key: const ValueKey('saved-games'),
+                  value: 'saved',
+                  enabled: game.hasSavedGame,
+                  child: Text(
+                    game.hasSavedGame
+                        ? '${l10n.savedGames} (${game.savedGames.length})'
+                        : l10n.savedGames,
+                  ),
+                ),
+                PopupMenuItem(
                   key: const ValueKey('leaderboard'),
+                  value: 'leaderboard',
                   child: Text(l10n.leaderboard),
+                ),
+                PopupMenuItem(
+                  key: const ValueKey('language'),
+                  value: 'language',
+                  child: Text(l10n.language),
+                ),
+                PopupMenuItem(
+                  key: const ValueKey('reset'),
+                  value: 'reset',
+                  child: Text(l10n.resetGame),
                 ),
               ],
             ),
@@ -359,7 +413,7 @@ class _GameScreenState extends State<GameScreen> {
                       : !game.hasGame
                       ? _NoGame(
                           onNewGame: _chooseLevel,
-                          onResume: game.hasSavedGame ? _resumeSaved : null,
+                          onResume: game.hasSavedGame ? _openSavedGames : null,
                         )
                       : Column(
                           children: [

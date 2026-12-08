@@ -41,9 +41,13 @@ on the next launch (`shared_preferences`).
 - Confetti (custom painter, from the top edge) and a congratulations dialog when
   a puzzle is completed. Values placed by a hint pop, values typed by the player
   grow in.
-- Save for later (`bookmark` button): puts the game aside and leaves the app
-  ready for a new one; the level chooser then offers to resume it, also after a
-  restart.
+- Save for later: puts the game aside (up to ten games, each with level, filled
+  cells, time and date) and leaves the app ready for a new one; the level
+  chooser and the menu open the list, where a game can be resumed or deleted.
+- Undo: takes back the last move, notes included, plus its error/hint counters;
+  undoing the move that finished the game also removes its leaderboard entry.
+- Check: says whether every filled cell matches the solution, without pointing
+  at the wrong one.
 - Insert puzzle: type the digits with the number pad, paste a line of 81
   characters, or take/pick a photo. The photo is drawn *under* the grid so the
   recognised digits can be checked cell by cell: the opacity button cycles

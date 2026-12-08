@@ -250,13 +250,88 @@ void main() {
     );
   });
 
+  testWidgets('undo takes back the last digit', (tester) async {
+    await pumpApp(tester);
+    final undo = find.byKey(const ValueKey('undo'));
+    expect(tester.widget<IconButton>(undo).onPressed, isNull);
+
+    await tester.tap(find.byKey(const ValueKey('cell-0-0')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pad-1')));
+    await tester.pump();
+    expect(tester.widget<IconButton>(undo).onPressed, isNotNull);
+
+    await tester.tap(undo);
+    await tester.pump();
+
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('cell-0-0')),
+        matching: find.text('1'),
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets('check says whether the grid is right, without naming a cell', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('cell-0-0')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pad-1')));
+    await tester.pump();
+
+    await tester.tap(find.byKey(const ValueKey('overflow')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('check')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Everything is right so far'), findsOneWidget);
+    // Nothing is highlighted as wrong.
+    expect(find.text('Errors: 0'), findsOneWidget);
+  });
+
+  testWidgets('two games can be saved and listed', (tester) async {
+    await pumpApp(tester);
+    Future<void> save() async {
+      await tester.tap(find.byKey(const ValueKey('overflow')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('save-for-later')));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(find.byKey(const ValueKey('cell-0-0')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pad-1')));
+    await tester.pump();
+    await save();
+
+    await tester.tap(find.byKey(const ValueKey('new-game-empty')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('level-HARD')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('cell-1-1')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pad-2')));
+    await tester.pump();
+    await save();
+
+    await tester.tap(find.byKey(const ValueKey('resume-empty')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ListTile), findsNWidgets(2));
+  });
+
   testWidgets('reset restores the original puzzle', (tester) async {
     await pumpApp(tester);
 
     await tester.tap(find.byKey(const ValueKey('cell-0-0')));
     await tester.tap(find.byKey(const ValueKey('pad-1')));
     await tester.pump();
-    await tester.tap(find.byIcon(Icons.replay));
+    await tester.tap(find.byKey(const ValueKey('overflow')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('reset')));
     await tester.pump();
 
     expect(
@@ -391,6 +466,9 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('resume-empty')));
     await tester.pumpAndSettle();
+    expect(find.text('Saved games'), findsOneWidget);
+    await tester.tap(find.byType(ListTile).first);
+    await tester.pumpAndSettle();
 
     expect(find.text('Difficulty: Easy'), findsOneWidget);
     expect(
@@ -433,6 +511,8 @@ void main() {
     expect(find.byKey(const ValueKey('resume-saved')), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('resume-saved')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(ListTile).first);
     await tester.pumpAndSettle();
 
     expect(find.text('Difficulty: Easy'), findsOneWidget);

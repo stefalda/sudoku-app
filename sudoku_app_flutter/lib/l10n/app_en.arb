@@ -49,5 +49,15 @@
         "type": "int"
       }
     }
-  }
+  },
+  "undo": "Undo",
+  "check": "Check",
+  "checkCorrect": "Everything is right so far",
+  "checkWrong": "There is at least one mistake",
+  "savedGames": "Saved games",
+  "noSavedGames": "No saved games",
+  "savedGamesTitle": "Saved games",
+  "resume": "Resume",
+  "deleteSaved": "Delete",
+  "more": "More"
 }

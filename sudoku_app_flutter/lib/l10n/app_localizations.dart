@@ -355,6 +355,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not read the grid ({count} digits found): frame a single grid, straight on, or type it in'**
   String ocrFailedCount(int count);
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @check.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get check;
+
+  /// No description provided for @checkCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is right so far'**
+  String get checkCorrect;
+
+  /// No description provided for @checkWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'There is at least one mistake'**
+  String get checkWrong;
+
+  /// No description provided for @savedGames.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved games'**
+  String get savedGames;
+
+  /// No description provided for @noSavedGames.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved games'**
+  String get noSavedGames;
+
+  /// No description provided for @savedGamesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved games'**
+  String get savedGamesTitle;
+
+  /// No description provided for @resume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get resume;
+
+  /// No description provided for @deleteSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteSaved;
+
+  /// No description provided for @more.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get more;
 }
 
 class _AppLocalizationsDelegate
