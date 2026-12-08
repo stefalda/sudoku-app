@@ -415,6 +415,104 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More'**
   String get more;
+
+  /// No description provided for @difficultyAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get difficultyAuto;
+
+  /// No description provided for @sos.
+  ///
+  /// In en, this message translates to:
+  /// **'SOS'**
+  String get sos;
+
+  /// No description provided for @sosTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A technique for this grid'**
+  String get sosTitle;
+
+  /// No description provided for @sosNakedSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Naked single'**
+  String get sosNakedSingle;
+
+  /// No description provided for @sosHiddenSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden single'**
+  String get sosHiddenSingle;
+
+  /// No description provided for @sosXWing.
+  ///
+  /// In en, this message translates to:
+  /// **'X-Wing'**
+  String get sosXWing;
+
+  /// No description provided for @sosNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No technique found: the advanced ones are not implemented (or the grid is stuck)'**
+  String get sosNone;
+
+  /// No description provided for @sosClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get sosClose;
+
+  /// No description provided for @sosNakedSingleText.
+  ///
+  /// In en, this message translates to:
+  /// **'Row {row}, column {col}: after looking at its row, column and box only {value} can go there.'**
+  String sosNakedSingleText(int row, int col, int value);
+
+  /// No description provided for @sosHiddenSingleRowText.
+  ///
+  /// In en, this message translates to:
+  /// **'In row {index} the digit {value} has a single place: row {row}, column {col}.'**
+  String sosHiddenSingleRowText(int index, int value, int row, int col);
+
+  /// No description provided for @sosHiddenSingleColumnText.
+  ///
+  /// In en, this message translates to:
+  /// **'In column {index} the digit {value} has a single place: row {row}, column {col}.'**
+  String sosHiddenSingleColumnText(int index, int value, int row, int col);
+
+  /// No description provided for @sosHiddenSingleBoxText.
+  ///
+  /// In en, this message translates to:
+  /// **'In box {index} the digit {value} has a single place: row {row}, column {col}.'**
+  String sosHiddenSingleBoxText(int index, int value, int row, int col);
+
+  /// No description provided for @sosXWingRowsText.
+  ///
+  /// In en, this message translates to:
+  /// **'X-Wing on {value}: in rows {first} and {second} it can only go in columns {col1} and {col2}, so it can be removed from those two columns in the other rows ({count} cells).'**
+  String sosXWingRowsText(
+    int value,
+    int first,
+    int second,
+    int col1,
+    int col2,
+    int count,
+  );
+
+  /// No description provided for @sosXWingColumnsText.
+  ///
+  /// In en, this message translates to:
+  /// **'X-Wing on {value}: in columns {first} and {second} it can only go in rows {row1} and {row2}, so it can be removed from those two rows in the other columns ({count} cells).'**
+  String sosXWingColumnsText(
+    int value,
+    int first,
+    int second,
+    int row1,
+    int row2,
+    int count,
+  );
 }
 
 class _AppLocalizationsDelegate

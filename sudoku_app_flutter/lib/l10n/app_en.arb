@@ -59,5 +59,124 @@
   "savedGamesTitle": "Saved games",
   "resume": "Resume",
   "deleteSaved": "Delete",
-  "more": "More"
+  "more": "More",
+  "difficultyAuto": "Automatic",
+  "sos": "SOS",
+  "sosTitle": "A technique for this grid",
+  "sosNakedSingle": "Naked single",
+  "sosHiddenSingle": "Hidden single",
+  "sosXWing": "X-Wing",
+  "sosNone": "No technique found: the advanced ones are not implemented (or the grid is stuck)",
+  "sosClose": "Close",
+  "sosNakedSingleText": "Row {row}, column {col}: after looking at its row, column and box only {value} can go there.",
+  "sosHiddenSingleRowText": "In row {index} the digit {value} has a single place: row {row}, column {col}.",
+  "sosHiddenSingleColumnText": "In column {index} the digit {value} has a single place: row {row}, column {col}.",
+  "sosHiddenSingleBoxText": "In box {index} the digit {value} has a single place: row {row}, column {col}.",
+  "sosXWingRowsText": "X-Wing on {value}: in rows {first} and {second} it can only go in columns {col1} and {col2}, so it can be removed from those two columns in the other rows ({count} cells).",
+  "sosXWingColumnsText": "X-Wing on {value}: in columns {first} and {second} it can only go in rows {row1} and {row2}, so it can be removed from those two rows in the other columns ({count} cells).",
+  "@sosNakedSingleText": {
+    "placeholders": {
+      "row": {
+        "type": "int"
+      },
+      "col": {
+        "type": "int"
+      },
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "@sosHiddenSingleRowText": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "value": {
+        "type": "int"
+      },
+      "row": {
+        "type": "int"
+      },
+      "col": {
+        "type": "int"
+      }
+    }
+  },
+  "@sosHiddenSingleColumnText": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "value": {
+        "type": "int"
+      },
+      "row": {
+        "type": "int"
+      },
+      "col": {
+        "type": "int"
+      }
+    }
+  },
+  "@sosHiddenSingleBoxText": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "value": {
+        "type": "int"
+      },
+      "row": {
+        "type": "int"
+      },
+      "col": {
+        "type": "int"
+      }
+    }
+  },
+  "@sosXWingRowsText": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      },
+      "first": {
+        "type": "int"
+      },
+      "second": {
+        "type": "int"
+      },
+      "col1": {
+        "type": "int"
+      },
+      "col2": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@sosXWingColumnsText": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      },
+      "first": {
+        "type": "int"
+      },
+      "second": {
+        "type": "int"
+      },
+      "row1": {
+        "type": "int"
+      },
+      "row2": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

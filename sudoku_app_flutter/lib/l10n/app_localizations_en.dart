@@ -170,4 +170,73 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get more => 'More';
+
+  @override
+  String get difficultyAuto => 'Automatic';
+
+  @override
+  String get sos => 'SOS';
+
+  @override
+  String get sosTitle => 'A technique for this grid';
+
+  @override
+  String get sosNakedSingle => 'Naked single';
+
+  @override
+  String get sosHiddenSingle => 'Hidden single';
+
+  @override
+  String get sosXWing => 'X-Wing';
+
+  @override
+  String get sosNone =>
+      'No technique found: the advanced ones are not implemented (or the grid is stuck)';
+
+  @override
+  String get sosClose => 'Close';
+
+  @override
+  String sosNakedSingleText(int row, int col, int value) {
+    return 'Row $row, column $col: after looking at its row, column and box only $value can go there.';
+  }
+
+  @override
+  String sosHiddenSingleRowText(int index, int value, int row, int col) {
+    return 'In row $index the digit $value has a single place: row $row, column $col.';
+  }
+
+  @override
+  String sosHiddenSingleColumnText(int index, int value, int row, int col) {
+    return 'In column $index the digit $value has a single place: row $row, column $col.';
+  }
+
+  @override
+  String sosHiddenSingleBoxText(int index, int value, int row, int col) {
+    return 'In box $index the digit $value has a single place: row $row, column $col.';
+  }
+
+  @override
+  String sosXWingRowsText(
+    int value,
+    int first,
+    int second,
+    int col1,
+    int col2,
+    int count,
+  ) {
+    return 'X-Wing on $value: in rows $first and $second it can only go in columns $col1 and $col2, so it can be removed from those two columns in the other rows ($count cells).';
+  }
+
+  @override
+  String sosXWingColumnsText(
+    int value,
+    int first,
+    int second,
+    int row1,
+    int row2,
+    int count,
+  ) {
+    return 'X-Wing on $value: in columns $first and $second it can only go in rows $row1 and $row2, so it can be removed from those two rows in the other columns ($count cells).';
+  }
 }

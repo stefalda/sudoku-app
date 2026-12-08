@@ -18,6 +18,7 @@ import 'l10n/app_localizations.dart';
 import 'leaderboard.dart';
 import 'puzzle_entry.dart';
 import 'saved_games.dart';
+import 'sos.dart';
 import 'sudoku_grid.dart';
 
 void main() => runApp(const SudokuApp());
@@ -285,13 +286,122 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
+  void _sos() {
+    if (!widget.game.hasGame || widget.game.completed) return;
+    final l10n = AppLocalizations.of(context);
+    final values = [
+      for (final row in widget.game.grid)
+        for (final cell in row) cell.value,
+    ];
+    final hint = findHint(values);
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(switch (hint) {
+          SosNakedSingle() => l10n.sosNakedSingle,
+          SosHiddenSingle() => l10n.sosHiddenSingle,
+          SosXWing() => l10n.sosXWing,
+          null => l10n.sosTitle,
+        }),
+        content: Text(_describe(hint, l10n)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.sosClose),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _describe(SosHint? hint, AppLocalizations l10n) {
+    switch (hint) {
+      case SosNakedSingle(:final row, :final col, :final value):
+        return l10n.sosNakedSingleText(row + 1, col + 1, value);
+      case SosHiddenSingle(
+        :final row,
+        :final col,
+        :final value,
+        :final unit,
+        :final index,
+      ):
+        return switch (unit) {
+          SosUnit.row => l10n.sosHiddenSingleRowText(
+            index + 1,
+            value,
+            row + 1,
+            col + 1,
+          ),
+          SosUnit.column => l10n.sosHiddenSingleColumnText(
+            index + 1,
+            value,
+            row + 1,
+            col + 1,
+          ),
+          SosUnit.box => l10n.sosHiddenSingleBoxText(
+            index + 1,
+            value,
+            row + 1,
+            col + 1,
+          ),
+        };
+      case SosXWing(
+        :final value,
+        :final first,
+        :final second,
+        :final eliminations,
+        :final byRows,
+      ):
+        return byRows
+            ? l10n.sosXWingRowsText(
+                value,
+                first + 1,
+                second + 1,
+                eliminations.first.$2 + 1,
+                eliminations.first.$2 == eliminations.last.$2
+                    ? eliminations.last.$2 + 1
+                    : eliminations[1].$2 + 1,
+                eliminations.length,
+              )
+            : l10n.sosXWingColumnsText(
+                value,
+                first + 1,
+                second + 1,
+                eliminations.first.$1 + 1,
+                eliminations.first.$1 == eliminations.last.$1
+                    ? eliminations.last.$1 + 1
+                    : eliminations[1].$1 + 1,
+                eliminations.length,
+              );
+      case null:
+        return l10n.sosNone;
+    }
+  }
+
   void _check() {
     if (!widget.game.hasGame) return;
     final l10n = AppLocalizations.of(context);
+    final correct = widget.game.matchesSolution;
+    final background = correct
+        ? const Color(0xFF2E7D32)
+        : Theme.of(context).colorScheme.error;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          widget.game.matchesSolution ? l10n.checkCorrect : l10n.checkWrong,
+        backgroundColor: background,
+        content: Row(
+          children: [
+            Icon(
+              correct ? Icons.check_circle : Icons.error,
+              color: Colors.white,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                correct ? l10n.checkCorrect : l10n.checkWrong,
+                style: const TextStyle(color: Colors.white),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -350,6 +460,8 @@ class _GameScreenState extends State<GameScreen> {
                     game.saveForLater();
                   case 'check':
                     _check();
+                  case 'sos':
+                    _sos();
                   case 'saved':
                     _openSavedGames();
                   case 'leaderboard':
@@ -372,6 +484,12 @@ class _GameScreenState extends State<GameScreen> {
                   value: 'check',
                   enabled: game.hasGame && !game.completed,
                   child: Text(l10n.check),
+                ),
+                PopupMenuItem(
+                  key: const ValueKey('sos'),
+                  value: 'sos',
+                  enabled: game.hasGame && !game.completed,
+                  child: Text(l10n.sos),
                 ),
                 PopupMenuItem(
                   key: const ValueKey('saved-games'),

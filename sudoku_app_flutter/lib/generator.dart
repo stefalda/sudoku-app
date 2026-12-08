@@ -39,7 +39,12 @@ typedef Puzzle = ({List<int> puzzle, List<int> solution});
 typedef PuzzleGenerator = Future<Puzzle> Function(Level level);
 
 /// Result of checking a puzzle typed in by the player.
-typedef PuzzleCheck = ({bool solvable, bool unique, List<int> solution});
+typedef PuzzleCheck = ({
+  bool solvable,
+  bool unique,
+  List<int> solution,
+  Difficulty? difficulty,
+});
 
 typedef PuzzleChecker = Future<PuzzleCheck> Function(List<int> puzzle);
 
@@ -47,14 +52,36 @@ Future<PuzzleCheck> checkPuzzle(List<int> puzzle) =>
     Isolate.run(() => checkPuzzleSync(puzzle));
 
 PuzzleCheck checkPuzzleSync(List<int> puzzle) {
-  final qqwing = QQWing();
+  final qqwing = QQWing()..setRecordHistory(true);
   if (!qqwing.setPuzzle(puzzle) || !qqwing.solve()) {
-    return (solvable: false, unique: false, solution: const <int>[]);
+    return (
+      solvable: false,
+      unique: false,
+      solution: const <int>[],
+      difficulty: null,
+    );
   }
   final solution = qqwing.getSolution();
+  // Read the rating before counting solutions, which resets the history.
+  final difficulty = qqwing.getDifficulty();
   final unique = qqwing.countSolutionsLimited() == 1;
-  return (solvable: true, unique: unique, solution: solution);
+  return (
+    solvable: true,
+    unique: unique,
+    solution: solution,
+    difficulty: difficulty,
+  );
 }
+
+/// The UI level that matches a qqwing rating (Very Hard and Expert both map to
+/// expert there, so imported expert puzzles are labelled Expert).
+Level? levelFor(Difficulty? difficulty) => switch (difficulty) {
+  Difficulty.simple => Level.easy,
+  Difficulty.easy => Level.medium,
+  Difficulty.intermediate => Level.hard,
+  Difficulty.expert => Level.expert,
+  _ => null,
+};
 
 /// Generates a puzzle of the requested difficulty off the UI isolate.
 Future<Puzzle> generatePuzzle(Level level) =>

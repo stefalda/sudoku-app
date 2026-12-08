@@ -47,7 +47,12 @@ on the next launch (`shared_preferences`).
 - Undo: takes back the last move, notes included, plus its error/hint counters;
   undoing the move that finished the game also removes its leaderboard entry.
 - Check: says whether every filled cell matches the solution, without pointing
-  at the wrong one.
+  at the wrong one; the message is green when right and red when wrong.
+- SOS: names a technique that applies to the current grid (naked single, hidden
+  single, X-Wing, simplest first) and explains it on those cells. It never
+  fills or solves anything.
+- Imported puzzles get the difficulty qqwing rates them with, or the level you
+  pick in the entry screen.
 - Insert puzzle: type the digits with the number pad, paste a line of 81
   characters, or take/pick a photo. The photo is drawn *under* the grid so the
   recognised digits can be checked cell by cell: the opacity button cycles

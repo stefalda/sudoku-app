@@ -172,4 +172,73 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get more => 'Altro';
+
+  @override
+  String get difficultyAuto => 'Automatica';
+
+  @override
+  String get sos => 'SOS';
+
+  @override
+  String get sosTitle => 'Una tecnica per questa griglia';
+
+  @override
+  String get sosNakedSingle => 'Cifra singola';
+
+  @override
+  String get sosHiddenSingle => 'Cifra nascosta';
+
+  @override
+  String get sosXWing => 'X-Wing';
+
+  @override
+  String get sosNone =>
+      'Nessuna tecnica trovata: quelle avanzate non sono implementate (o la griglia è bloccata)';
+
+  @override
+  String get sosClose => 'Chiudi';
+
+  @override
+  String sosNakedSingleText(int row, int col, int value) {
+    return 'Riga $row, colonna $col: guardando la sua riga, colonna e settore lì può andare solo il $value.';
+  }
+
+  @override
+  String sosHiddenSingleRowText(int index, int value, int row, int col) {
+    return 'Nella riga $index la cifra $value ha un solo posto: riga $row, colonna $col.';
+  }
+
+  @override
+  String sosHiddenSingleColumnText(int index, int value, int row, int col) {
+    return 'Nella colonna $index la cifra $value ha un solo posto: riga $row, colonna $col.';
+  }
+
+  @override
+  String sosHiddenSingleBoxText(int index, int value, int row, int col) {
+    return 'Nel settore $index la cifra $value ha un solo posto: riga $row, colonna $col.';
+  }
+
+  @override
+  String sosXWingRowsText(
+    int value,
+    int first,
+    int second,
+    int col1,
+    int col2,
+    int count,
+  ) {
+    return 'X-Wing sul $value: nelle righe $first e $second può stare solo nelle colonne $col1 e $col2, quindi va eliminato da quelle due colonne nelle altre righe ($count celle).';
+  }
+
+  @override
+  String sosXWingColumnsText(
+    int value,
+    int first,
+    int second,
+    int row1,
+    int row2,
+    int count,
+  ) {
+    return 'X-Wing sul $value: nelle colonne $first e $second può stare solo nelle righe $row1 e $row2, quindi va eliminato da quelle due righe nelle altre colonne ($count celle).';
+  }
 }

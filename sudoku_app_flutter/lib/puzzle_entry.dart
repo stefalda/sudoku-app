@@ -80,6 +80,9 @@ class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
   double _photoOpacity = 0.55;
   bool _movingPhoto = false;
 
+  /// null = detect the level from the puzzle with qqwing.
+  Level? _level;
+
   static const List<double> _opacities = [0.35, 0.55, 0.8, 0];
 
   void _select(int row, int col) {
@@ -214,7 +217,11 @@ class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
       setState(() => _error = l10n.puzzleNotUnique);
       return;
     }
-    await widget.game.startFromPuzzle(List<int>.of(_digits), result.solution);
+    await widget.game.startFromPuzzle(
+      List<int>.of(_digits),
+      result.solution,
+      level: _level ?? levelFor(result.difficulty),
+    );
     if (mounted) Navigator.pop(context);
   }
 
@@ -290,6 +297,26 @@ class _PuzzleEntryScreenState extends State<PuzzleEntryScreen> {
                       icon: const Icon(Icons.opacity),
                     ),
                   ],
+                  DropdownButton<Level?>(
+                    key: const ValueKey('level-picker'),
+                    value: _level,
+                    underline: const SizedBox.shrink(),
+                    onChanged: (level) => setState(() => _level = level),
+                    items: [
+                      DropdownMenuItem<Level?>(
+                        value: null,
+                        child: Text(
+                          '${l10n.difficulty}: ${l10n.difficultyAuto}',
+                        ),
+                      ),
+                      for (final level in Level.values)
+                        if (level != Level.custom)
+                          DropdownMenuItem<Level?>(
+                            value: level,
+                            child: Text(levelName(l10n, level)),
+                          ),
+                    ],
+                  ),
                   FilledButton.icon(
                     key: const ValueKey('play'),
                     onPressed: _checking ? null : _play,

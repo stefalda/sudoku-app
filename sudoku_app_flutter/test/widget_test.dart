@@ -292,6 +292,56 @@ void main() {
     expect(find.text('Errors: 0'), findsOneWidget);
   });
 
+  testWidgets('SOS explains a technique without filling anything', (
+    tester,
+  ) async {
+    final game = await pumpApp(tester);
+    final before = game.grid
+        .expand((row) => row)
+        .where((c) => c.value != 0)
+        .length;
+
+    await tester.tap(find.byKey(const ValueKey('overflow')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sos')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('Close'), findsOneWidget);
+    final after = game.grid
+        .expand((row) => row)
+        .where((c) => c.value != 0)
+        .length;
+    expect(after, before);
+  });
+
+  testWidgets('the check message is green when right and red when wrong', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+
+    Future<Color?> checkColour() async {
+      await tester.tap(find.byKey(const ValueKey('overflow')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('check')));
+      await tester.pumpAndSettle();
+      final snack = tester.widget<SnackBar>(find.byType(SnackBar));
+      return snack.backgroundColor;
+    }
+
+    expect(await checkColour(), const Color(0xFF2E7D32));
+    // Let the first snack bar go away, they are queued.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    // A valid but wrong digit turns it red.
+    await tester.tap(find.byKey(const ValueKey('cell-0-2')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pad-2')));
+    await tester.pump();
+    expect(await checkColour(), isNot(const Color(0xFF2E7D32)));
+  });
+
   testWidgets('two games can be saved and listed', (tester) async {
     await pumpApp(tester);
     Future<void> save() async {

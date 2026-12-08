@@ -44,7 +44,7 @@ class SavedGamesScreen extends StatelessWidget {
                   final saved = game.savedGames[index];
                   return ListTile(
                     key: ValueKey('saved-${saved.id}'),
-                    leading: const Icon(Icons.bookmark_outline),
+                    leading: MiniBoard(state: saved.state),
                     title: Text(levelName(l10n, Level.fromId(saved.level))),
                     subtitle: Text(
                       '${saved.filled}/81 · ${formatDuration(saved.elapsed)} · '
@@ -66,4 +66,65 @@ class SavedGamesScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A tiny 9x9 preview of a saved game: filled cells are drawn as squares.
+class MiniBoard extends StatelessWidget {
+  const MiniBoard({super.key, required this.state});
+
+  final Map<String, Object?> state;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: 40,
+      height: 40,
+      child: CustomPaint(
+        painter: _MiniBoardPainter(state: state, colors: colors),
+      ),
+    );
+  }
+}
+
+class _MiniBoardPainter extends CustomPainter {
+  _MiniBoardPainter({required this.state, required this.colors});
+
+  final Map<String, Object?> state;
+  final ColorScheme colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cell = size.width / 9;
+    final filled = Paint()..color = colors.primary;
+    final line = Paint()
+      ..color = colors.outlineVariant
+      ..strokeWidth = 0.5
+      ..style = PaintingStyle.stroke;
+    final grid = state['grid'] as List?;
+    if (grid != null) {
+      for (int row = 0; row < 9 && row < grid.length; row++) {
+        final cells = grid[row] as List;
+        for (int col = 0; col < 9 && col < cells.length; col++) {
+          final value =
+              (cells[col] as Map<String, Object?>)['value'] as int? ?? 0;
+          final rect = Rect.fromLTWH(col * cell, row * cell, cell, cell);
+          if (value != 0) {
+            canvas.drawRect(rect.deflate(0.6), filled);
+          }
+          canvas.drawRect(rect, line);
+        }
+      }
+    }
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..color = colors.outline
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_MiniBoardPainter oldDelegate) => false;
 }

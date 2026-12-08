@@ -318,11 +318,12 @@ class GameController extends ChangeNotifier {
   /// Starts playing a puzzle typed in by the player.
   Future<void> startFromPuzzle(
     List<int> puzzle,
-    List<int> solutionDigits,
-  ) async {
+    List<int> solutionDigits, {
+    Level? level,
+  }) async {
     _stopClock();
     needsLevel = false;
-    level = Level.custom;
+    this.level = level ?? Level.custom;
     grid = boardFromDigits(puzzle);
     solution = boardFromDigits(solutionDigits);
     original = copyBoard(grid);

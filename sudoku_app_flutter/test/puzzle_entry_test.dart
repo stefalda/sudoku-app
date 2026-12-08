@@ -14,6 +14,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qqwing/qqwing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sudoku_app/game.dart';
 import 'package:sudoku_app/generator.dart';
@@ -29,10 +30,14 @@ List<int> digits(String board) => [
   for (final c in board.split('')) c == '.' ? 0 : int.parse(c),
 ];
 
-Future<PuzzleCheck> checkOk(List<int> p) async =>
-    (solvable: true, unique: true, solution: digits(solution));
+Future<PuzzleCheck> checkOk(List<int> p) async => (
+  solvable: true,
+  unique: true,
+  solution: digits(solution),
+  difficulty: Difficulty.intermediate,
+);
 Future<PuzzleCheck> checkUnsolvable(List<int> p) async =>
-    (solvable: false, unique: false, solution: <int>[]);
+    (solvable: false, unique: false, solution: <int>[], difficulty: null);
 
 /// 1x1 transparent PNG, so Image.memory has something valid to decode.
 final Uint8List tinyPng = base64Decode(
@@ -100,7 +105,7 @@ void main() {
     });
   });
 
-  testWidgets('typing a puzzle and playing it starts a custom game', (
+  testWidgets('typing a puzzle and playing it uses the detected level', (
     tester,
   ) async {
     final game = GameController(
@@ -121,10 +126,30 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(game.hasGame, isTrue);
-    expect(game.level, Level.custom);
+    // The checker reported "intermediate", which maps to Hard.
+    expect(game.level, Level.hard);
     expect(game.grid[0][0].value, 5);
     expect(game.grid[0][0].fixed, isTrue);
     expect(game.solution[8][8].value, 9);
+  });
+
+  testWidgets('the level can be picked by hand', (tester) async {
+    final game = GameController(autoTick: false);
+    await pumpEntry(tester, game);
+
+    await tester.tap(find.byKey(const ValueKey('level-picker')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Expert').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('puzzle-cell-0-0')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pad-5')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('play')));
+    await tester.pumpAndSettle();
+
+    expect(game.level, Level.expert);
   });
 
   testWidgets('an empty grid is rejected', (tester) async {
