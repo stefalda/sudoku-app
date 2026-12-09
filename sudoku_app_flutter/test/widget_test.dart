@@ -309,6 +309,7 @@ void main() {
 
     // A draggable panel, not a modal dialog: the game stays usable.
     expect(find.byKey(const ValueKey('sos-text')), findsOneWidget);
+    expect(find.byKey(const ValueKey('sos-candidates')), findsOneWidget);
     expect(find.byType(AlertDialog), findsNothing);
     expect(game.highlighted, isNotEmpty);
     final after = game.grid
@@ -355,6 +356,35 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('pad-2')));
     await tester.pump();
     expect(await checkColour(), isNot(const Color(0xFF2E7D32)));
+  });
+
+  testWidgets('candidates can be shown for cells without notes', (
+    tester,
+  ) async {
+    final game = await pumpApp(tester);
+    expect(game.showCandidates, isFalse);
+
+    await tester.tap(find.byKey(const ValueKey('overflow')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('candidates')));
+    await tester.pumpAndSettle();
+
+    expect(game.showCandidates, isTrue);
+    // Pick an empty cell without notes and check its candidates are drawn.
+    final index = List.generate(81, (i) => i).firstWhere((i) {
+      final cell = game.grid[i ~/ 9][i % 9];
+      return cell.value == 0 &&
+          cell.notes.isEmpty &&
+          game.autoCandidates[i].isNotEmpty;
+    });
+    final digit = (game.autoCandidates[index].toList()..sort()).first;
+    expect(
+      find.descendant(
+        of: find.byKey(ValueKey('cell-${index ~/ 9}-${index % 9}')),
+        matching: find.text('$digit'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('two games can be saved and listed', (tester) async {

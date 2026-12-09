@@ -97,6 +97,15 @@ class _SosPanelState extends State<SosPanel> {
                   key: const ValueKey('sos-text'),
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
+                if (hint != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.sosCandidates(sosCandidatesOf(hint, widget.game)),
+                    key: const ValueKey('sos-candidates'),
+                    style: Theme.of(context).textTheme.labelSmall
+                        ?.copyWith(color: colors.onSurfaceVariant),
+                  ),
+                ],
               ],
             ),
           ),

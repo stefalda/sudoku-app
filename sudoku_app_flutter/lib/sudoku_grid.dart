@@ -113,9 +113,15 @@ class _CellTile extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final size = constraints.maxWidth;
-              final content = cell.value == 0 && cell.notes.isNotEmpty
+              final index = row * 9 + col;
+              final candidates = cell.notes.isNotEmpty
+                  ? cell.notes
+                  : game.showCandidates
+                  ? (game.autoCandidates[index].toList()..sort())
+                  : const <int>[];
+              final content = cell.value == 0 && candidates.isNotEmpty
                   ? _Notes(
-                      notes: cell.notes,
+                      notes: candidates,
                       fontSize: size * 0.22,
                       color: colors.onSurfaceVariant,
                     )

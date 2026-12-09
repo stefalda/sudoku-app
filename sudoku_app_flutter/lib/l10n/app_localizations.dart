@@ -710,6 +710,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'XY-Chain on {value}: the chain {cells} links its two ends, so {value} can be removed from {count} cells that see both.'**
   String sosXYChainText(int value, String cells, int count);
+
+  /// No description provided for @showCandidates.
+  ///
+  /// In en, this message translates to:
+  /// **'Show candidates'**
+  String get showCandidates;
+
+  /// No description provided for @sosCandidates.
+  ///
+  /// In en, this message translates to:
+  /// **'Candidates used: {cells}'**
+  String sosCandidates(String cells);
 }
 
 class _AppLocalizationsDelegate

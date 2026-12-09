@@ -222,6 +222,12 @@ class GameController extends ChangeNotifier {
   /// True while the SOS panel is open.
   bool sosOpen = false;
 
+  /// True when the computed candidates are drawn in cells without notes.
+  bool showCandidates = false;
+
+  /// The candidates SOS works with: row/column/box minus the player's notes.
+  List<Set<int>> autoCandidates = List<Set<int>>.generate(81, (_) => <int>{});
+
   /// The technique SOS suggests for the current board, refreshed after every
   /// move and every note change.
   SosHint? sosHint;
@@ -260,7 +266,13 @@ class GameController extends ChangeNotifier {
       for (final cell in row) {...cell.notes},
   ];
 
+  void toggleCandidates() {
+    showCandidates = !showCandidates;
+    _notify();
+  }
+
   void _refreshSos() {
+    autoCandidates = candidatesFor(_values(), notes: _notes());
     if (!sosOpen) return;
     sosHint = findHint(
       _values(),

@@ -227,7 +227,7 @@ class AppLocalizationsIt extends AppLocalizations {
     int col2,
     int count,
   ) {
-    return 'X-Wing sul $value: nelle righe $first e $second può stare solo nelle colonne $col1 e $col2, quindi va eliminato da quelle due colonne nelle altre righe ($count celle).';
+    return 'X-Wing sul $value: nelle righe $first e $second può stare solo nelle colonne $col1 e $col2, quindi va eliminato da quelle due colonne nelle altre righe ($count candidati).';
   }
 
   @override
@@ -239,7 +239,7 @@ class AppLocalizationsIt extends AppLocalizations {
     int row2,
     int count,
   ) {
-    return 'X-Wing sul $value: nelle colonne $first e $second può stare solo nelle righe $row1 e $row2, quindi va eliminato da quelle due righe nelle altre colonne ($count celle).';
+    return 'X-Wing sul $value: nelle colonne $first e $second può stare solo nelle righe $row1 e $row2, quindi va eliminato da quelle due righe nelle altre colonne ($count candidati).';
   }
 
   @override
@@ -259,12 +259,12 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String sosLockedPointingText(String box, String line, int value, int count) {
-    return 'Nel $box la cifra $value può stare solo sulla $line: eliminala dal resto della $line ($count celle).';
+    return 'Nel $box la cifra $value può stare solo sulla $line: eliminala dal resto della $line ($count candidati).';
   }
 
   @override
   String sosLockedClaimingText(String box, String line, int value, int count) {
-    return 'Nella $line la cifra $value può stare solo dentro il $box: eliminala dal resto del $box ($count celle).';
+    return 'Nella $line la cifra $value può stare solo dentro il $box: eliminala dal resto del $box ($count candidati).';
   }
 
   @override
@@ -274,7 +274,7 @@ class AppLocalizationsIt extends AppLocalizations {
     String unit,
     String digits,
   ) {
-    return 'Le celle $cells nella $unit contengono solo $digits: eliminali dalle altre celle della $unit ($count celle).';
+    return 'Le candidati $cells nella $unit contengono solo $digits: eliminali dalle altre candidati della $unit ($count candidati).';
   }
 
   @override
@@ -284,7 +284,7 @@ class AppLocalizationsIt extends AppLocalizations {
     String unit,
     String digits,
   ) {
-    return 'Nella $unit le cifre $digits possono stare solo nelle celle $cells: elimina gli altri candidati da quelle celle ($count celle).';
+    return 'Nella $unit le cifre $digits possono stare solo nelle candidati $cells: elimina gli altri candidati da quelle candidati ($count candidati).';
   }
 
   @override
@@ -296,12 +296,12 @@ class AppLocalizationsIt extends AppLocalizations {
     String first,
     String second,
   ) {
-    return 'XY-Wing: il pivot $pivot contiene $digits, $first e $second lo completano, quindi $value va eliminato da $count celle che vedono entrambi.';
+    return 'XY-Wing: il pivot $pivot contiene $digits, $first e $second lo completano, quindi $value va eliminato da $count candidati che vedono entrambi.';
   }
 
   @override
   String sosSwordfishText(int value, int count, String lines) {
-    return 'Swordfish sul $value: sta solo in tre linee $lines, quindi va eliminato da quelle linee altrove ($count celle).';
+    return 'Swordfish sul $value: sta solo in tre linee $lines, quindi va eliminato da quelle linee altrove ($count candidati).';
   }
 
   @override
@@ -330,7 +330,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String sosSkyscraperText(int value, String first, String second, int count) {
-    return 'Skyscraper sul $value: nella $first e nella $second ha due posti e ne condividono uno, quindi va eliminato dalle celle che vedono entrambe le estremità libere ($count celle).';
+    return 'Skyscraper sul $value: nella $first e nella $second ha due posti e ne condividono uno, quindi va eliminato dalle candidati che vedono entrambe le estremità libere ($count candidati).';
   }
 
   @override
@@ -338,7 +338,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String sosEmptyRectangleText(int value, String box, int count) {
-    return 'Rettangolo vuoto sul $value nel $box: insieme alle coppie della sua riga e colonna va eliminato da $count celle.';
+    return 'Rettangolo vuoto sul $value nel $box: insieme alle coppie della sua riga e colonna va eliminato da $count candidati.';
   }
 
   @override
@@ -353,7 +353,7 @@ class AppLocalizationsIt extends AppLocalizations {
     int removed,
     int count,
   ) {
-    return 'W-Wing: le celle $first e $second contengono entrambe $digits, collegate dalla coppia del $value; il $removed va eliminato da $count celle che vedono entrambe.';
+    return 'W-Wing: le candidati $first e $second contengono entrambe $digits, collegate dalla coppia del $value; il $removed va eliminato da $count candidati che vedono entrambe.';
   }
 
   @override
@@ -361,7 +361,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String sosColoringText(int value, int count) {
-    return 'Colorazione semplice sul $value: la catena di $count celle mostra che un colore non può essere vero, quindi elimina il $value da quelle celle.';
+    return 'Colorazione semplice sul $value: la catena di $count candidati mostra che un colore non può essere vero, quindi elimina il $value da quelle candidati.';
   }
 
   @override
@@ -382,6 +382,14 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String sosXYChainText(int value, String cells, int count) {
-    return 'XY-Chain sul $value: la catena $cells collega le due estremità, quindi il $value va eliminato da $count celle che vedono entrambe.';
+    return 'XY-Chain sul $value: la catena $cells collega le due estremità, quindi il $value va eliminato da $count candidati che vedono entrambe.';
+  }
+
+  @override
+  String get showCandidates => 'Mostra candidati';
+
+  @override
+  String sosCandidates(String cells) {
+    return 'Candidati considerati: $cells';
   }
 }

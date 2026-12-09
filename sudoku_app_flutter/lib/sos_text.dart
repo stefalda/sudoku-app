@@ -8,6 +8,7 @@
  * (at your option) any later version.
  */
 
+import 'game.dart';
 import 'l10n/app_localizations.dart';
 import 'sos.dart';
 
@@ -222,3 +223,10 @@ String sosDescription(SosHint? hint, AppLocalizations l10n) {
       return l10n.sosNone;
   }
 }
+
+/// The candidates SOS is using for the cells of the pattern, so the player can
+/// check the claim against the board.
+String sosCandidatesOf(SosHint hint, GameController game) => [
+  for (final index in hint.cells.take(6))
+    '${sosCellName(index)} {${(game.autoCandidates[index].toList()..sort()).join(',')}}',
+].join(' · ');

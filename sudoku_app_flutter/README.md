@@ -54,6 +54,11 @@ on the next launch (`shared_preferences`).
   (pointing and claiming), naked pair, hidden pair, naked triple, hidden triple,
   X-Wing, XY-Wing, Swordfish, Skyscraper, Empty Rectangle, W-Wing, Simple
   Coloring, Unique Rectangle, XY-Chain.
+  The candidates are the digits allowed by row/column/box intersected with the
+  player's notes, recomputed after every move, so a suggestion the player has
+  acted on moves on. "Show candidates" draws them in the cells without notes,
+  and the panel lists the candidates it is using for the pattern cells, so the
+  claim can be checked.
   Every hint carries the pattern cells, the eliminations and, where the
   technique places a digit, the placement, so new techniques only need a
   detector and a text.

@@ -382,4 +382,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String sosXYChainText(int value, String cells, int count) {
     return 'XY-Chain on $value: the chain $cells links its two ends, so $value can be removed from $count cells that see both.';
   }
+
+  @override
+  String get showCandidates => 'Show candidates';
+
+  @override
+  String sosCandidates(String cells) {
+    return 'Candidates used: $cells';
+  }
 }

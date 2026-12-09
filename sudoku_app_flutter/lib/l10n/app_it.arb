@@ -72,8 +72,8 @@
   "sosHiddenSingleRowText": "Nella riga {index} la cifra {value} ha un solo posto: riga {row}, colonna {col}.",
   "sosHiddenSingleColumnText": "Nella colonna {index} la cifra {value} ha un solo posto: riga {row}, colonna {col}.",
   "sosHiddenSingleBoxText": "Nel settore {index} la cifra {value} ha un solo posto: riga {row}, colonna {col}.",
-  "sosXWingRowsText": "X-Wing sul {value}: nelle righe {first} e {second} può stare solo nelle colonne {col1} e {col2}, quindi va eliminato da quelle due colonne nelle altre righe ({count} celle).",
-  "sosXWingColumnsText": "X-Wing sul {value}: nelle colonne {first} e {second} può stare solo nelle righe {row1} e {row2}, quindi va eliminato da quelle due righe nelle altre colonne ({count} celle).",
+  "sosXWingRowsText": "X-Wing sul {value}: nelle righe {first} e {second} può stare solo nelle colonne {col1} e {col2}, quindi va eliminato da quelle due colonne nelle altre righe ({count} candidati).",
+  "sosXWingColumnsText": "X-Wing sul {value}: nelle colonne {first} e {second} può stare solo nelle righe {row1} e {row2}, quindi va eliminato da quelle due righe nelle altre colonne ({count} candidati).",
   "@sosNakedSingleText": {
     "placeholders": {
       "row": {
@@ -182,12 +182,12 @@
   "sosUnitRow": "riga {index}",
   "sosUnitColumn": "colonna {index}",
   "sosUnitBox": "settore {index}",
-  "sosLockedPointingText": "Nel {box} la cifra {value} può stare solo sulla {line}: eliminala dal resto della {line} ({count} celle).",
-  "sosLockedClaimingText": "Nella {line} la cifra {value} può stare solo dentro il {box}: eliminala dal resto del {box} ({count} celle).",
-  "sosNakedSubsetText": "Le celle {cells} nella {unit} contengono solo {digits}: eliminali dalle altre celle della {unit} ({count} celle).",
-  "sosHiddenSubsetText": "Nella {unit} le cifre {digits} possono stare solo nelle celle {cells}: elimina gli altri candidati da quelle celle ({count} celle).",
-  "sosXYWingText": "XY-Wing: il pivot {pivot} contiene {digits}, {first} e {second} lo completano, quindi {value} va eliminato da {count} celle che vedono entrambi.",
-  "sosSwordfishText": "Swordfish sul {value}: sta solo in tre linee {lines}, quindi va eliminato da quelle linee altrove ({count} celle).",
+  "sosLockedPointingText": "Nel {box} la cifra {value} può stare solo sulla {line}: eliminala dal resto della {line} ({count} candidati).",
+  "sosLockedClaimingText": "Nella {line} la cifra {value} può stare solo dentro il {box}: eliminala dal resto del {box} ({count} candidati).",
+  "sosNakedSubsetText": "Le candidati {cells} nella {unit} contengono solo {digits}: eliminali dalle altre candidati della {unit} ({count} candidati).",
+  "sosHiddenSubsetText": "Nella {unit} le cifre {digits} possono stare solo nelle candidati {cells}: elimina gli altri candidati da quelle candidati ({count} candidati).",
+  "sosXYWingText": "XY-Wing: il pivot {pivot} contiene {digits}, {first} e {second} lo completano, quindi {value} va eliminato da {count} candidati che vedono entrambi.",
+  "sosSwordfishText": "Swordfish sul {value}: sta solo in tre linee {lines}, quindi va eliminato da quelle linee altrove ({count} candidati).",
   "sosLockedCandidates": "Candidati bloccati",
   "sosNakedPairTitle": "Coppia nuda",
   "sosHiddenPairTitle": "Coppia nascosta",
@@ -316,17 +316,17 @@
     }
   },
   "sosSkyscraperTitle": "Skyscraper",
-  "sosSkyscraperText": "Skyscraper sul {value}: nella {first} e nella {second} ha due posti e ne condividono uno, quindi va eliminato dalle celle che vedono entrambe le estremità libere ({count} celle).",
+  "sosSkyscraperText": "Skyscraper sul {value}: nella {first} e nella {second} ha due posti e ne condividono uno, quindi va eliminato dalle candidati che vedono entrambe le estremità libere ({count} candidati).",
   "sosEmptyRectangleTitle": "Rettangolo vuoto",
-  "sosEmptyRectangleText": "Rettangolo vuoto sul {value} nel {box}: insieme alle coppie della sua riga e colonna va eliminato da {count} celle.",
+  "sosEmptyRectangleText": "Rettangolo vuoto sul {value} nel {box}: insieme alle coppie della sua riga e colonna va eliminato da {count} candidati.",
   "sosWWingTitle": "W-Wing",
-  "sosWWingText": "W-Wing: le celle {first} e {second} contengono entrambe {digits}, collegate dalla coppia del {value}; il {removed} va eliminato da {count} celle che vedono entrambe.",
+  "sosWWingText": "W-Wing: le candidati {first} e {second} contengono entrambe {digits}, collegate dalla coppia del {value}; il {removed} va eliminato da {count} candidati che vedono entrambe.",
   "sosColoringTitle": "Colorazione semplice",
-  "sosColoringText": "Colorazione semplice sul {value}: la catena di {count} celle mostra che un colore non può essere vero, quindi elimina il {value} da quelle celle.",
+  "sosColoringText": "Colorazione semplice sul {value}: la catena di {count} candidati mostra che un colore non può essere vero, quindi elimina il {value} da quelle candidati.",
   "sosUniqueRectangleTitle": "Rettangolo unico",
   "sosUniqueRectangleText": "Rettangolo unico su {digits}: le celle {cells} permetterebbero due soluzioni, quindi {removed} non può stare in {target}.",
   "sosXYChainTitle": "XY-Chain",
-  "sosXYChainText": "XY-Chain sul {value}: la catena {cells} collega le due estremità, quindi il {value} va eliminato da {count} celle che vedono entrambe.",
+  "sosXYChainText": "XY-Chain sul {value}: la catena {cells} collega le due estremità, quindi il {value} va eliminato da {count} candidati che vedono entrambe.",
   "@sosSkyscraperText": {
     "placeholders": {
       "value": {
@@ -414,6 +414,15 @@
       },
       "count": {
         "type": "int"
+      }
+    }
+  },
+  "showCandidates": "Mostra candidati",
+  "sosCandidates": "Candidati considerati: {cells}",
+  "@sosCandidates": {
+    "placeholders": {
+      "cells": {
+        "type": "String"
       }
     }
   }

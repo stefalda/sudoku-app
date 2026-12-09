@@ -416,5 +416,14 @@
         "type": "int"
       }
     }
+  },
+  "showCandidates": "Show candidates",
+  "sosCandidates": "Candidates used: {cells}",
+  "@sosCandidates": {
+    "placeholders": {
+      "cells": {
+        "type": "String"
+      }
+    }
   }
 }

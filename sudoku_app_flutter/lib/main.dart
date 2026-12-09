@@ -368,6 +368,8 @@ class _GameScreenState extends State<GameScreen> {
                     _check();
                   case 'sos':
                     _sos();
+                  case 'candidates':
+                    game.toggleCandidates();
                   case 'saved':
                     _openSavedGames();
                   case 'leaderboard':
@@ -396,6 +398,22 @@ class _GameScreenState extends State<GameScreen> {
                   value: 'sos',
                   enabled: game.hasGame && !game.completed,
                   child: Text(l10n.sos),
+                ),
+                PopupMenuItem(
+                  key: const ValueKey('candidates'),
+                  value: 'candidates',
+                  child: Row(
+                    children: [
+                      Icon(
+                        game.showCandidates
+                            ? Icons.check_box
+                            : Icons.check_box_outline_blank,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(l10n.showCandidates),
+                    ],
+                  ),
                 ),
                 PopupMenuItem(
                   key: const ValueKey('saved-games'),
