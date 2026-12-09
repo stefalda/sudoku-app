@@ -444,5 +444,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "deleteSavedTitle": "Eliminare questa partita salvata?",
+  "deleteSavedConfirm": "La partita verrà rimossa dall'elenco. L'operazione non può essere annullata."
 }

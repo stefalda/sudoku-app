@@ -400,4 +400,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String sosEliminations(String list) {
     return 'Remove: $list.';
   }
+
+  @override
+  String get deleteSavedTitle => 'Delete this saved game?';
+
+  @override
+  String get deleteSavedConfirm =>
+      'The game will be removed from the list. This cannot be undone.';
 }

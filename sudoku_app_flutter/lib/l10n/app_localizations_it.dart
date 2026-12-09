@@ -402,4 +402,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String sosEliminations(String list) {
     return 'Elimina: $list.';
   }
+
+  @override
+  String get deleteSavedTitle => 'Eliminare questa partita salvata?';
+
+  @override
+  String get deleteSavedConfirm =>
+      'La partita verrà rimossa dall\'elenco. L\'operazione non può essere annullata.';
 }

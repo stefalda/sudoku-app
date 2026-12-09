@@ -54,7 +54,7 @@ class SavedGamesScreen extends StatelessWidget {
                       key: ValueKey('delete-${saved.id}'),
                       tooltip: l10n.deleteSaved,
                       icon: const Icon(Icons.delete_outline),
-                      onPressed: () => game.deleteSaved(saved.id),
+                      onPressed: () => _confirmDelete(context, saved),
                     ),
                     onTap: () async {
                       await game.resumeSaved(saved.id);
@@ -65,6 +65,33 @@ class SavedGamesScreen extends StatelessWidget {
               ),
       ),
     );
+  }
+
+  /// Deleting a saved game is not undoable, so ask first.
+  Future<void> _confirmDelete(BuildContext context, SavedGame saved) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.deleteSavedTitle),
+        content: Text(l10n.deleteSavedConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            key: const ValueKey('confirm-delete'),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.deleteSaved),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) await game.deleteSaved(saved.id);
   }
 }
 

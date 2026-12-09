@@ -734,6 +734,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove: {list}.'**
   String sosEliminations(String list);
+
+  /// No description provided for @deleteSavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this saved game?'**
+  String get deleteSavedTitle;
+
+  /// No description provided for @deleteSavedConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'The game will be removed from the list. This cannot be undone.'**
+  String get deleteSavedConfirm;
 }
 
 class _AppLocalizationsDelegate

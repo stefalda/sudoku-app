@@ -444,5 +444,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "deleteSavedTitle": "Delete this saved game?",
+  "deleteSavedConfirm": "The game will be removed from the list. This cannot be undone."
 }

@@ -43,7 +43,8 @@ on the next launch (`shared_preferences`).
   grow in.
 - Save for later: puts the game aside (up to ten games, each with level, filled
   cells, time and date) and leaves the app ready for a new one; the level
-  chooser and the menu open the list, where a game can be resumed or deleted.
+  chooser and the menu open the list, where a game can be resumed (with a
+  miniature of its grid) or deleted after a confirmation.
 - Undo: takes back the last move, notes included, plus its error/hint counters;
   undoing the move that finished the game also removes its leaderboard entry.
 - Check: says whether every filled cell matches the solution, without pointing

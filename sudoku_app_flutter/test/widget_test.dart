@@ -388,6 +388,33 @@ void main() {
     );
   });
 
+  testWidgets('deleting a saved game asks first', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('overflow')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('save-for-later')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('resume-empty')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ListTile), findsOneWidget);
+
+    // The first tap only asks.
+    await tester.tap(find.byTooltip('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete this saved game?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ListTile), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Delete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('confirm-delete')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ListTile), findsNothing);
+    expect(find.text('No saved games'), findsOneWidget);
+  });
+
   testWidgets('two games can be saved and listed', (tester) async {
     await pumpApp(tester);
     Future<void> save() async {
