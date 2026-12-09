@@ -257,12 +257,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String sosLockedPointingText(String box, String line, int value, int count) {
-    return 'In $box the digit $value can only go on $line: remove it from the rest of $line ($count cells).';
+    return 'In $box the digit $value can only go on $line: remove it from the rest of $line ($count candidates).';
   }
 
   @override
   String sosLockedClaimingText(String box, String line, int value, int count) {
-    return 'In $line the digit $value can only go inside $box: remove it from the rest of $box ($count cells).';
+    return 'In $line the digit $value can only go inside $box: remove it from the rest of $box ($count candidates).';
   }
 
   @override
@@ -272,7 +272,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String unit,
     String digits,
   ) {
-    return 'Cells $cells in $unit contain only $digits: remove them from the other cells of $unit ($count cells).';
+    return 'Cells $cells in $unit contain only $digits: remove them from the other cells of $unit ($count candidates).';
   }
 
   @override
@@ -282,7 +282,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String unit,
     String digits,
   ) {
-    return 'In $unit the digits $digits can only go in cells $cells: remove the other candidates from those cells ($count cells).';
+    return 'In $unit the digits $digits can only go in cells $cells: remove the other candidates from those cells ($count candidates).';
   }
 
   @override
@@ -328,7 +328,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String sosSkyscraperText(int value, String first, String second, int count) {
-    return 'Skyscraper on $value: in $first and $second it has two places and they share one, so it can be removed from the cells that see both free ends ($count cells).';
+    return 'Skyscraper on $value: in $first and $second it has two places and they share one, so it can be removed from the cells that see both free ends ($count candidates).';
   }
 
   @override
@@ -359,7 +359,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String sosColoringText(int value, int count) {
-    return 'Simple coloring on $value: the chain of $count cells shows that one colour cannot be true, so remove $value from those cells.';
+    return 'Simple coloring on $value: the chain of $count cells shows that one colour cannot be true, so remove $value from those cells ($count candidates).';
   }
 
   @override
@@ -389,5 +389,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String sosCandidates(String cells) {
     return 'Candidates used: $cells';
+  }
+
+  @override
+  String sosPlacement(int value, String cell) {
+    return 'Place $value in $cell.';
+  }
+
+  @override
+  String sosEliminations(String list) {
+    return 'Remove: $list.';
   }
 }

@@ -230,3 +230,26 @@ String sosCandidatesOf(SosHint hint, GameController game) => [
   for (final index in hint.cells.take(6))
     '${sosCellName(index)} {${(game.autoCandidates[index].toList()..sort()).join(',')}}',
 ].join(' · ');
+
+/// What the player has to do, spelled out: place a digit or remove candidates,
+/// grouped by cell.
+String? sosAction(SosHint hint, AppLocalizations l10n) {
+  final placement = hint.placement;
+  if (placement != null) {
+    return l10n.sosPlacement(
+      placement.value,
+      sosCellName(placement.row * 9 + placement.col),
+    );
+  }
+  if (hint.eliminations.isEmpty) return null;
+  final byCell = <int, List<int>>{};
+  for (final elimination in hint.eliminations) {
+    final index = elimination.row * 9 + elimination.col;
+    byCell.putIfAbsent(index, () => []).add(elimination.value);
+  }
+  final parts = [
+    for (final entry in byCell.entries)
+      '${sosCellName(entry.key)} {${(entry.value..sort()).join(',')}}',
+  ];
+  return l10n.sosEliminations(parts.join(' · '));
+}

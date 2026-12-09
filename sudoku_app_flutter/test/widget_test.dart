@@ -310,6 +310,7 @@ void main() {
     // A draggable panel, not a modal dialog: the game stays usable.
     expect(find.byKey(const ValueKey('sos-text')), findsOneWidget);
     expect(find.byKey(const ValueKey('sos-candidates')), findsOneWidget);
+    expect(find.byKey(const ValueKey('sos-action')), findsOneWidget);
     expect(find.byType(AlertDialog), findsNothing);
     expect(game.highlighted, isNotEmpty);
     final after = game.grid

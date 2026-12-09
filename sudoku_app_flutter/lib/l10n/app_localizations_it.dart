@@ -274,7 +274,7 @@ class AppLocalizationsIt extends AppLocalizations {
     String unit,
     String digits,
   ) {
-    return 'Le candidati $cells nella $unit contengono solo $digits: eliminali dalle altre candidati della $unit ($count candidati).';
+    return 'Le celle $cells nella $unit contengono solo $digits: eliminali dalle altre celle della $unit ($count candidati).';
   }
 
   @override
@@ -284,7 +284,7 @@ class AppLocalizationsIt extends AppLocalizations {
     String unit,
     String digits,
   ) {
-    return 'Nella $unit le cifre $digits possono stare solo nelle candidati $cells: elimina gli altri candidati da quelle candidati ($count candidati).';
+    return 'Nella $unit le cifre $digits possono stare solo nelle celle $cells: elimina gli altri candidati da quelle celle ($count candidati).';
   }
 
   @override
@@ -330,7 +330,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String sosSkyscraperText(int value, String first, String second, int count) {
-    return 'Skyscraper sul $value: nella $first e nella $second ha due posti e ne condividono uno, quindi va eliminato dalle candidati che vedono entrambe le estremità libere ($count candidati).';
+    return 'Skyscraper sul $value: nella $first e nella $second ha due posti e ne condividono uno, quindi va eliminato dalle celle che vedono entrambe le estremità libere ($count candidati).';
   }
 
   @override
@@ -361,7 +361,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String sosColoringText(int value, int count) {
-    return 'Colorazione semplice sul $value: la catena di $count candidati mostra che un colore non può essere vero, quindi elimina il $value da quelle candidati.';
+    return 'Colorazione semplice sul $value: la catena di $count celle mostra che un colore non può essere vero, quindi elimina il $value da quelle celle ($count candidati).';
   }
 
   @override
@@ -391,5 +391,15 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String sosCandidates(String cells) {
     return 'Candidati considerati: $cells';
+  }
+
+  @override
+  String sosPlacement(int value, String cell) {
+    return 'Metti $value in $cell.';
+  }
+
+  @override
+  String sosEliminations(String list) {
+    return 'Elimina: $list.';
   }
 }

@@ -204,6 +204,25 @@ void main() {
     expect(hint.eliminations.map((e) => (e.row, e.col)), contains((8, 1)));
   });
 
+  test('the hidden subset action says which candidates to remove', () {
+    // The example from the player: three cells, the digits 1, 8 and 9 are
+    // confined to them, so the extra 2 and 4 of the third cell must go.
+    final values = List<int>.filled(81, 0);
+    final candidates = emptyCandidates();
+    // Three cells in different boxes, so the row is the only unit involved.
+    candidates[0] = {8, 9};
+    candidates[3] = {1, 8, 9};
+    candidates[6] = {1, 2, 4, 9};
+
+    final hint = subsetFor(candidates, values)! as SosSubset;
+    expect(hint.technique, SosTechnique.hiddenTriple);
+    expect(hint.values, [1, 8, 9]);
+    expect(
+      hint.eliminations.map((e) => (e.col, e.value)),
+      containsAll([(6, 2), (6, 4)]),
+    );
+  });
+
   test('Skyscraper removes the digit from the cells seeing both tops', () {
     final values = List<int>.filled(81, 0);
     final candidates = emptyCandidates();

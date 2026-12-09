@@ -535,19 +535,19 @@ abstract class AppLocalizations {
   /// No description provided for @sosLockedPointingText.
   ///
   /// In en, this message translates to:
-  /// **'In {box} the digit {value} can only go on {line}: remove it from the rest of {line} ({count} cells).'**
+  /// **'In {box} the digit {value} can only go on {line}: remove it from the rest of {line} ({count} candidates).'**
   String sosLockedPointingText(String box, String line, int value, int count);
 
   /// No description provided for @sosLockedClaimingText.
   ///
   /// In en, this message translates to:
-  /// **'In {line} the digit {value} can only go inside {box}: remove it from the rest of {box} ({count} cells).'**
+  /// **'In {line} the digit {value} can only go inside {box}: remove it from the rest of {box} ({count} candidates).'**
   String sosLockedClaimingText(String box, String line, int value, int count);
 
   /// No description provided for @sosNakedSubsetText.
   ///
   /// In en, this message translates to:
-  /// **'Cells {cells} in {unit} contain only {digits}: remove them from the other cells of {unit} ({count} cells).'**
+  /// **'Cells {cells} in {unit} contain only {digits}: remove them from the other cells of {unit} ({count} candidates).'**
   String sosNakedSubsetText(
     int count,
     String cells,
@@ -558,7 +558,7 @@ abstract class AppLocalizations {
   /// No description provided for @sosHiddenSubsetText.
   ///
   /// In en, this message translates to:
-  /// **'In {unit} the digits {digits} can only go in cells {cells}: remove the other candidates from those cells ({count} cells).'**
+  /// **'In {unit} the digits {digits} can only go in cells {cells}: remove the other candidates from those cells ({count} candidates).'**
   String sosHiddenSubsetText(
     int count,
     String cells,
@@ -636,7 +636,7 @@ abstract class AppLocalizations {
   /// No description provided for @sosSkyscraperText.
   ///
   /// In en, this message translates to:
-  /// **'Skyscraper on {value}: in {first} and {second} it has two places and they share one, so it can be removed from the cells that see both free ends ({count} cells).'**
+  /// **'Skyscraper on {value}: in {first} and {second} it has two places and they share one, so it can be removed from the cells that see both free ends ({count} candidates).'**
   String sosSkyscraperText(int value, String first, String second, int count);
 
   /// No description provided for @sosEmptyRectangleTitle.
@@ -679,7 +679,7 @@ abstract class AppLocalizations {
   /// No description provided for @sosColoringText.
   ///
   /// In en, this message translates to:
-  /// **'Simple coloring on {value}: the chain of {count} cells shows that one colour cannot be true, so remove {value} from those cells.'**
+  /// **'Simple coloring on {value}: the chain of {count} cells shows that one colour cannot be true, so remove {value} from those cells ({count} candidates).'**
   String sosColoringText(int value, int count);
 
   /// No description provided for @sosUniqueRectangleTitle.
@@ -722,6 +722,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Candidates used: {cells}'**
   String sosCandidates(String cells);
+
+  /// No description provided for @sosPlacement.
+  ///
+  /// In en, this message translates to:
+  /// **'Place {value} in {cell}.'**
+  String sosPlacement(int value, String cell);
+
+  /// No description provided for @sosEliminations.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove: {list}.'**
+  String sosEliminations(String list);
 }
 
 class _AppLocalizationsDelegate

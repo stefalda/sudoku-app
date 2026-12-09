@@ -182,10 +182,10 @@
   "sosUnitRow": "row {index}",
   "sosUnitColumn": "column {index}",
   "sosUnitBox": "box {index}",
-  "sosLockedPointingText": "In {box} the digit {value} can only go on {line}: remove it from the rest of {line} ({count} cells).",
-  "sosLockedClaimingText": "In {line} the digit {value} can only go inside {box}: remove it from the rest of {box} ({count} cells).",
-  "sosNakedSubsetText": "Cells {cells} in {unit} contain only {digits}: remove them from the other cells of {unit} ({count} cells).",
-  "sosHiddenSubsetText": "In {unit} the digits {digits} can only go in cells {cells}: remove the other candidates from those cells ({count} cells).",
+  "sosLockedPointingText": "In {box} the digit {value} can only go on {line}: remove it from the rest of {line} ({count} candidates).",
+  "sosLockedClaimingText": "In {line} the digit {value} can only go inside {box}: remove it from the rest of {box} ({count} candidates).",
+  "sosNakedSubsetText": "Cells {cells} in {unit} contain only {digits}: remove them from the other cells of {unit} ({count} candidates).",
+  "sosHiddenSubsetText": "In {unit} the digits {digits} can only go in cells {cells}: remove the other candidates from those cells ({count} candidates).",
   "sosXYWingText": "XY-Wing: the pivot {pivot} holds {digits}, {first} and {second} complete it, so {value} can be removed from {count} cells that see both.",
   "sosSwordfishText": "Swordfish on {value}: it only fits in three lines {lines}, so remove it from those lines elsewhere ({count} cells).",
   "sosLockedCandidates": "Locked candidates",
@@ -316,13 +316,13 @@
     }
   },
   "sosSkyscraperTitle": "Skyscraper",
-  "sosSkyscraperText": "Skyscraper on {value}: in {first} and {second} it has two places and they share one, so it can be removed from the cells that see both free ends ({count} cells).",
+  "sosSkyscraperText": "Skyscraper on {value}: in {first} and {second} it has two places and they share one, so it can be removed from the cells that see both free ends ({count} candidates).",
   "sosEmptyRectangleTitle": "Empty rectangle",
   "sosEmptyRectangleText": "Empty rectangle on {value} in {box}: with the pairs on its row and column it can be removed from {count} cells.",
   "sosWWingTitle": "W-Wing",
   "sosWWingText": "W-Wing: cells {first} and {second} both hold {digits}, linked by the pair of {value}; {removed} can be removed from {count} cells that see both.",
   "sosColoringTitle": "Simple coloring",
-  "sosColoringText": "Simple coloring on {value}: the chain of {count} cells shows that one colour cannot be true, so remove {value} from those cells.",
+  "sosColoringText": "Simple coloring on {value}: the chain of {count} cells shows that one colour cannot be true, so remove {value} from those cells ({count} candidates).",
   "sosUniqueRectangleTitle": "Unique rectangle",
   "sosUniqueRectangleText": "Unique rectangle on {digits}: the cells {cells} would allow two solutions, so {removed} cannot be in {target}.",
   "sosXYChainTitle": "XY-Chain",
@@ -422,6 +422,25 @@
   "@sosCandidates": {
     "placeholders": {
       "cells": {
+        "type": "String"
+      }
+    }
+  },
+  "sosPlacement": "Place {value} in {cell}.",
+  "sosEliminations": "Remove: {list}.",
+  "@sosPlacement": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      },
+      "cell": {
+        "type": "String"
+      }
+    }
+  },
+  "@sosEliminations": {
+    "placeholders": {
+      "list": {
         "type": "String"
       }
     }
