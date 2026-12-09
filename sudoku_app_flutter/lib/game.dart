@@ -15,6 +15,7 @@ import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'generator.dart';
+import 'sos.dart';
 
 class Cell {
   Cell({
@@ -218,8 +219,63 @@ class GameController extends ChangeNotifier {
   /// Cells the SOS is pointing at, highlighted on the board.
   Set<int> highlighted = <int>{};
 
+  /// True while the SOS panel is open.
+  bool sosOpen = false;
+
+  /// The technique SOS suggests for the current board, refreshed after every
+  /// move and every note change.
+  SosHint? sosHint;
+
   void setHighlighted(Set<int> cells) {
     highlighted = cells;
+    _notify();
+  }
+
+  void _resetSos() {
+    sosOpen = false;
+    sosHint = null;
+    highlighted = <int>{};
+  }
+
+  void openSos() {
+    sosOpen = true;
+    _refreshSos();
+    _notify();
+  }
+
+  void closeSos() {
+    sosOpen = false;
+    sosHint = null;
+    highlighted = <int>{};
+    _notify();
+  }
+
+  List<int> _values() => [
+    for (final row in grid)
+      for (final cell in row) cell.value,
+  ];
+
+  List<Set<int>> _notes() => [
+    for (final row in grid)
+      for (final cell in row) {...cell.notes},
+  ];
+
+  void _refreshSos() {
+    if (!sosOpen) return;
+    sosHint = findHint(
+      _values(),
+      notes: _notes(),
+      solution: [
+        for (final row in solution)
+          for (final cell in row) cell.value,
+      ],
+    );
+    highlighted = {...?sosHint?.cells};
+  }
+
+  /// Notifies the listeners, keeping the SOS suggestion in step with the board.
+  void _notify() {
+    _refreshSos();
     notifyListeners();
   }
 
@@ -267,7 +323,7 @@ class GameController extends ChangeNotifier {
       if (_isFilled() || !hasGame) {
         _askLevel();
       } else {
-        notifyListeners();
+        _notify();
         _startClock();
       }
     } catch (_) {
@@ -289,13 +345,13 @@ class GameController extends ChangeNotifier {
 
   void _askLevel() {
     needsLevel = true;
-    notifyListeners();
+    _notify();
   }
 
   /// The player closed the level chooser without picking anything.
   void skipLevelPrompt() {
     needsLevel = false;
-    notifyListeners();
+    _notify();
   }
 
   Future<void> newGame(Level newLevel) async {
@@ -306,9 +362,10 @@ class GameController extends ChangeNotifier {
     level = newLevel;
     _undo.clear();
     _currentGameScore = null;
+    _resetSos();
     selected = null;
     completed = false;
-    notifyListeners();
+    _notify();
 
     final puzzle = await generator(newLevel);
     grid = boardFromDigits(puzzle.puzzle);
@@ -318,7 +375,7 @@ class GameController extends ChangeNotifier {
     hints = 0;
     notesMode = false;
     loading = false;
-    notifyListeners();
+    _notify();
     await _save();
     _startClock();
   }
@@ -343,7 +400,7 @@ class GameController extends ChangeNotifier {
     hinted = null;
     entered = null;
     completed = false;
-    notifyListeners();
+    _notify();
     await _save();
     _startClock();
   }
@@ -351,19 +408,20 @@ class GameController extends ChangeNotifier {
   void reset() {
     _undo.clear();
     _currentGameScore = null;
+    _resetSos();
     grid = copyBoard(original);
     errors = 0;
     hints = 0;
     selected = null;
     completed = false;
-    notifyListeners();
+    _notify();
     unawaited(_save());
     _startClock();
   }
 
   void select(int row, int col) {
     selected = (row: row, col: col);
-    notifyListeners();
+    _notify();
   }
 
   /// Applies the number pad value to the selected cell. Zero erases.
@@ -403,17 +461,18 @@ class GameController extends ChangeNotifier {
           completed = true;
           completedCount++;
           _stopClock();
+          _resetSos();
           unawaited(_finishScore());
         }
       }
     }
-    notifyListeners();
+    _notify();
     unawaited(_save());
   }
 
   void toggleNotes() {
     notesMode = !notesMode;
-    notifyListeners();
+    _notify();
   }
 
   void toggleNote(int row, int col, int value) {
@@ -422,7 +481,7 @@ class GameController extends ChangeNotifier {
     final notes = grid[row][col].notes;
     if (!notes.remove(value)) notes.add(value);
     notes.sort();
-    notifyListeners();
+    _notify();
     unawaited(_save());
   }
 
@@ -659,7 +718,7 @@ class GameController extends ChangeNotifier {
     }
     completed = snapshot.completed;
     selected = null;
-    notifyListeners();
+    _notify();
     unawaited(_save());
   }
 
@@ -690,7 +749,7 @@ class GameController extends ChangeNotifier {
     elapsedSeconds = 0;
     needsLevel = false;
     _undo.clear();
-    notifyListeners();
+    _notify();
     await _save();
   }
 
@@ -708,15 +767,16 @@ class GameController extends ChangeNotifier {
     }
     _undo.clear();
     _currentGameScore = null;
+    _resetSos();
     needsLevel = false;
-    notifyListeners();
+    _notify();
     await _save();
     _startClock();
   }
 
   Future<void> deleteSaved(String id) async {
     savedGames.removeWhere((game) => game.id == id);
-    notifyListeners();
+    _notify();
     await _saveSavedGames();
   }
 

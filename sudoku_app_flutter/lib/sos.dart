@@ -247,8 +247,9 @@ class SosSwordfish extends SosHint {
 }
 
 /// Candidates of every cell: the digits not already used in its row, column and
-/// box. Filled cells get an empty set.
-List<Set<int>> candidatesFor(List<int> values) {
+/// box, restricted to the player's notes when a cell has some. Filled cells get
+/// an empty set.
+List<Set<int>> candidatesFor(List<int> values, {List<Set<int>>? notes}) {
   final candidates = List<Set<int>>.generate(81, (_) => <int>{});
   for (int index = 0; index < 81; index++) {
     if (values[index] != 0) continue;
@@ -270,14 +271,30 @@ List<Set<int>> candidatesFor(List<int> values) {
       for (int value = 1; value <= 9; value++)
         if (!used.contains(value)) value,
     };
+    final written = notes?[index];
+    if (written != null && written.isNotEmpty) {
+      // What the player has already crossed out counts: otherwise SOS would
+      // keep proposing the same elimination after it has been done.
+      candidates[index] = candidates[index].intersection(written);
+    }
   }
   return candidates;
 }
 
 /// The first technique that applies, from the simplest one.
-SosHint? findHint(List<int> values) {
-  final candidates = candidatesFor(values);
-  return nakedSingleFor(candidates, values) ??
+///
+/// [notes] are the player's pencil marks: they narrow the candidates, so a
+/// suggestion the player has already acted on moves on. [solution], when
+/// given, is only used to throw away a placement that contradicts it (a wrong
+/// note must not make SOS suggest a wrong digit).
+SosHint? findHint(
+  List<int> values, {
+  List<Set<int>>? notes,
+  List<int>? solution,
+}) {
+  final candidates = candidatesFor(values, notes: notes);
+  final hint =
+      nakedSingleFor(candidates, values) ??
       hiddenSingleFor(candidates, values) ??
       lockedCandidatesFor(candidates, values) ??
       subsetFor(candidates, values) ??
@@ -290,6 +307,13 @@ SosHint? findHint(List<int> values) {
       coloringFor(candidates, values) ??
       uniqueRectangleFor(candidates, values) ??
       xyChainFor(candidates, values);
+  final placement = hint?.placement;
+  if (placement != null &&
+      solution != null &&
+      solution[placement.row * 9 + placement.col] != placement.value) {
+    return null;
+  }
+  return hint;
 }
 
 @visibleForTesting

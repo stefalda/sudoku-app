@@ -19,7 +19,6 @@ import 'l10n/app_localizations.dart';
 import 'leaderboard.dart';
 import 'puzzle_entry.dart';
 import 'saved_games.dart';
-import 'sos.dart';
 import 'sos_panel.dart';
 import 'sudoku_grid.dart';
 
@@ -147,7 +146,6 @@ class GameScreen extends StatefulWidget {
 class _GameScreenState extends State<GameScreen> {
   late int _handledCompletions = widget.game.completedCount;
   bool _levelDialogOpen = false;
-  SosHint? _hint;
 
   @override
   void initState() {
@@ -283,18 +281,7 @@ class _GameScreenState extends State<GameScreen> {
 
   void _sos() {
     if (!widget.game.hasGame || widget.game.completed) return;
-    final values = [
-      for (final row in widget.game.grid)
-        for (final cell in row) cell.value,
-    ];
-    final hint = findHint(values);
-    widget.game.setHighlighted({...?hint?.cells});
-    setState(() => _hint = hint);
-  }
-
-  void _closeSos() {
-    widget.game.setHighlighted(const <int>{});
-    setState(() => _hint = null);
+    widget.game.openSos();
   }
 
   void _check() {
@@ -490,8 +477,8 @@ class _GameScreenState extends State<GameScreen> {
                         ),
                 ),
               ),
-              if (_hint != null || game.highlighted.isNotEmpty)
-                SosPanel(hint: _hint, onClose: _closeSos),
+              if (game.sosOpen)
+                SosPanel(game: game, onClose: widget.game.closeSos),
               Positioned.fill(
                 child: ConfettiOverlay(trigger: game.completedCount),
               ),

@@ -17,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sudoku_app/game.dart';
 import 'package:sudoku_app/generator.dart';
 import 'package:sudoku_app/leaderboard.dart';
+import 'package:sudoku_app/sos.dart';
 
 const String puzzle =
     '.9..4...7..2.61.3..6..839.1274.....8.......9.......2....7......3.....86481......9';
@@ -331,6 +332,40 @@ void main() {
       expect(game.completed, isFalse);
       expect(game.scores, isEmpty);
       expect(game.grid[8][8].value, 0);
+    });
+  });
+
+  group('sos', () {
+    test('openSos highlights the technique and follows the notes', () async {
+      final game = newController(generator: generatorFrom(almostDone));
+      await game.newGame(Level.easy);
+      // One hole left: a naked single on the last cell.
+      game.openSos();
+      expect(game.sosOpen, isTrue);
+      expect(game.sosHint, isA<SosNakedSingle>());
+      expect(game.highlighted, isNotEmpty);
+
+      // Crossing out the only right digit in that cell leaves SOS with
+      // nothing to suggest (rather than a wrong digit).
+      game.toggleNote(8, 8, 2);
+      expect(game.sosHint, isNull);
+      expect(game.highlighted, isEmpty);
+
+      game.closeSos();
+      expect(game.sosOpen, isFalse);
+      expect(game.highlighted, isEmpty);
+    });
+
+    test('a new game closes the SOS panel', () async {
+      final game = newController();
+      await game.newGame(Level.easy);
+      game.openSos();
+      expect(game.sosOpen, isTrue);
+
+      await game.newGame(Level.hard);
+
+      expect(game.sosOpen, isFalse);
+      expect(game.highlighted, isEmpty);
     });
   });
 

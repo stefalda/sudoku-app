@@ -27,6 +27,22 @@ void main() {
     expect(candidatesFor(values)[0], {5});
   });
 
+  test('the player notes narrow the candidates', () {
+    final values = board(solved)..[40] = 0;
+    final notes = List<Set<int>>.generate(81, (_) => <int>{});
+    notes[40] = {2, 5};
+    expect(candidatesFor(values, notes: notes)[40], {5});
+  });
+
+  test('a wrong note does not make SOS place a wrong digit', () {
+    final values = board(solved)..[40] = 0;
+    final notes = List<Set<int>>.generate(81, (_) => <int>{});
+    notes[40] = {2}; // the solution there is 5
+    // Without the check the naked single would be 2, which is wrong.
+    expect(findHint(values), isA<SosNakedSingle>());
+    expect(findHint(values, notes: notes, solution: board(solved)), isNull);
+  });
+
   test('naked single', () {
     final values = board(solved)..[40] = 0;
     final hint = findHint(values);

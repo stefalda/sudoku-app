@@ -10,16 +10,16 @@
 
 import 'package:flutter/material.dart';
 
+import 'game.dart';
 import 'l10n/app_localizations.dart';
-import 'sos.dart';
 import 'sos_text.dart';
 
 /// The SOS suggestion in a window the player can drag around, so it does not
 /// hide the grid and the game stays playable behind it.
 class SosPanel extends StatefulWidget {
-  const SosPanel({super.key, required this.hint, required this.onClose});
+  const SosPanel({super.key, required this.game, required this.onClose});
 
-  final SosHint? hint;
+  final GameController game;
   final VoidCallback onClose;
 
   @override
@@ -42,7 +42,7 @@ class _SosPanelState extends State<SosPanel> {
     final l10n = AppLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
     final screen = MediaQuery.sizeOf(context);
-    final hint = widget.hint;
+    final hint = widget.game.sosHint;
     // Start over the board, on the left, clear of the keypad.
     final offset = _clamp(_offset ?? Offset(16, screen.height * 0.2), screen);
 
