@@ -42,7 +42,8 @@ on the next launch (`shared_preferences`).
   a puzzle is completed. Values placed by a hint pop, values typed by the player
   grow in.
 - Save for later: puts the game aside (up to ten games, each with level, filled
-  cells, time and date) and leaves the app ready for a new one; the level
+  cells, playing time and the date and hour it was saved) and leaves the app
+  ready for a new one; the level
   chooser and the menu open the list, where a game can be resumed (with a
   miniature of its grid) or deleted after a confirmation.
 - Undo: takes back the last move, notes included, plus its error/hint counters;
@@ -82,8 +83,8 @@ on the next launch (`shared_preferences`).
   The digits are clustered into nine rows and columns on-device with ML Kit.
   `integration_test/ocr_test.dart` runs the pipeline on photos pushed to
   `/sdcard/Android/data/com.sfalda.sudoku/files/examples/` for tuning.
-- Leaderboard: every completed game is recorded with level, errors, hints and
-  the playing time. Abandoned games are not recorded. Time is counted only
+- Leaderboard: every completed game is recorded with level, errors, hints, the
+  playing time and the date and hour it was finished. Abandoned games are not recorded. Time is counted only
   while a game is in progress and the app is in the foreground, so locking the
   tablet or switching app does not inflate it.
 
@@ -115,6 +116,12 @@ after changing the art:
 dart run icons_launcher:create          # launcher icons (android, ios, macos, windows, linux)
 dart run flutter_native_splash:create   # splash (android incl. Android 12+, ios)
 ```
+
+## Status
+
+Part of the `sudoku-app` repository: see
+[../docs/PROJECT_STATUS.md](../docs/PROJECT_STATUS.md) for what is verified and
+what is still missing.
 
 ## Notes
 

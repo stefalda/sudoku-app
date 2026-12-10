@@ -10,6 +10,23 @@ You can play it now here:
 
 [https://stefalda.github.io/sudoku-app/](https://stefalda.github.io/sudoku-app/)
 
+## Repository
+
+This repository now holds three things:
+
+| Part | Path | Notes |
+| --- | --- | --- |
+| Sudoku app (Angular) | `src/` | the web app described below |
+| QQWing 1.3.4 in Dart | `sudoku_generator_dart/` | Dart port of the Java solver and its CLI |
+| Sudoku app (Flutter) | `sudoku_app_flutter/` | desktop and mobile app using the Dart port, no network |
+
+Project status, what is verified and what is still missing:
+[docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
+
+The reference sources of QQWing (C++, Java and JS) are kept in
+`sudoku_generator_dart/qqwing-1.3.4/`, and the photos used to tune the OCR in
+`examples/`.
+
 ## Features
 
 - **Responsive Design**: Fully responsive interface, optimized for desktop,
@@ -37,7 +54,9 @@ You can play it now here:
 
 - **Libraries** [Sudoku.js](https://github.com/robatron/sudoku.js/tree/master) -
   No more used, in favour of the library
-  [qqwing](https://qqwing.com/download.html) exposed via web service.
+  [qqwing](https://qqwing.com/download.html). This app calls it through a web
+  service (`sudoku_generator/`); the Flutter app uses the Dart port in
+  `sudoku_generator_dart/` instead, with no network.
 
 ## Installation and Setup
 
