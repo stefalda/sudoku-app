@@ -14,7 +14,7 @@ import 'controls.dart' show levelName;
 import 'game.dart';
 import 'generator.dart';
 import 'l10n/app_localizations.dart';
-import 'leaderboard.dart' show formatDate, formatDuration;
+import 'leaderboard.dart' show formatClock, formatDate, formatDuration;
 
 /// The games put aside with "save for later": tap one to resume, trash to drop.
 class SavedGamesScreen extends StatelessWidget {
@@ -48,7 +48,8 @@ class SavedGamesScreen extends StatelessWidget {
                     title: Text(levelName(l10n, Level.fromId(saved.level))),
                     subtitle: Text(
                       '${saved.filled}/81 · ${formatDuration(saved.elapsed)} · '
-                      '${formatDate(saved.savedAt)}',
+                      '${formatDate(saved.savedAt)} '
+                      '${formatClock(saved.savedAt)}',
                     ),
                     trailing: IconButton(
                       key: ValueKey('delete-${saved.id}'),

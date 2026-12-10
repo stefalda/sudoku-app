@@ -47,7 +47,8 @@ class LeaderboardScreen extends StatelessWidget {
                     '${formatDuration(score.seconds)} · '
                     '${l10n.errors}: ${score.errors} · '
                     '${l10n.hints}: ${score.hints} · '
-                    '${formatDate(score.finishedAt)}',
+                    '${formatDate(score.finishedAt)} '
+                    '${formatClock(score.finishedAt)}',
                   ),
                 );
               },
@@ -62,6 +63,11 @@ String formatDuration(int seconds) {
   final rest = (seconds % 60).toString().padLeft(2, '0');
   return '$minutes:$rest';
 }
+
+/// Hour and minute, so the history tells when a game was played, not only when.
+String formatClock(DateTime date) =>
+    '${date.hour.toString().padLeft(2, '0')}:'
+    '${date.minute.toString().padLeft(2, '0')}';
 
 String formatDate(DateTime date) =>
     '${date.day.toString().padLeft(2, '0')}/'

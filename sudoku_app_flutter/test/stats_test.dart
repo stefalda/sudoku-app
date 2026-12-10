@@ -391,8 +391,10 @@ void main() {
       expect(formatDuration(3600), '60:00');
     });
 
-    test('dates are day/month/year', () {
+    test('dates are day/month/year and times are hour:minute', () {
       expect(formatDate(DateTime(2026, 12, 7)), '07/12/2026');
+      expect(formatClock(DateTime(2026, 12, 7, 9, 5)), '09:05');
+      expect(formatClock(DateTime(2026, 12, 7, 21, 40)), '21:40');
     });
   });
 }
